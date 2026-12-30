@@ -301,6 +301,27 @@ struct YouTubePlayerServiceTests {
         #expect(self.sut.options.media.activeAudioTrackID == "ru")
     }
 
+    @Test("A stalled quality switch resumes playback and reloads at the saved position if needed")
+    func qualityRecovery() async throws {
+        let controller = MockYouTubeWatchPlaybackController()
+        let service = YouTubePlayerService(
+            playbackController: controller,
+            qualityRecoveryInitialDelay: .milliseconds(20),
+            qualityRecoveryReloadDelay: .milliseconds(20)
+        )
+        service.youtubeClient = MockYouTubeClient()
+        service.play(video: MockYouTubeClient.makeVideo(videoId: "a"))
+        service.playback.update(playbackSample("a", progress: 30))
+        service.selectQuality("hd1080")
+        #expect(controller.selections.last == "quality:hd1080")
+
+        service.playback.update(playbackSample("a", playing: false, progress: 0))
+        try await waitUntil { controller.count("play") >= 1 }
+        try await waitUntil { controller.loads.count >= 2 }
+        #expect(controller.loads.last?.resumeAt == 30)
+        service.stop()
+    }
+
     @Test("Storyboards are fetched once per video")
     func storyboardOncePerVideo() async {
         self.controller.storyboard = "https://i.ytimg.com/sb/a/$N.jpg?sqp=T|48#27#100#10#10#0#default#SIGH"

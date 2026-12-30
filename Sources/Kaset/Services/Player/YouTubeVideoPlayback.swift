@@ -211,6 +211,17 @@ final class YouTubeVideoPlayback {
         self.duration > 0 ? min(max(time, 0), self.duration) : max(time, 0)
     }
 
+    func reloadForQualityChange(resumeAt: Double? = nil) {
+        guard self.video != nil else { return }
+        if let resumeAt, resumeAt.isFinite {
+            let target = self.duration > 0 ? min(max(resumeAt, 0), self.duration) : max(resumeAt, 0)
+            self.pendingSeek = .position(target)
+            self.contentProgress = target
+            self.progress = target
+        }
+        self.reload()
+    }
+
     private func reload() {
         guard let videoId = self.video?.videoId else { return }
         self.willStart?()

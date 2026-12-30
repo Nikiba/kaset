@@ -64,6 +64,9 @@ final class YouTubePlayerService {
     @ObservationIgnored private(set) var usesCookieFreeDataStore = false
     @ObservationIgnored private var pauseInPlaceOnDisappear = false
     @ObservationIgnored private var lookup: PendingSkip?
+    @ObservationIgnored private var qualityRecoveryTask: Task<Void, Never>?
+    @ObservationIgnored private let qualityRecoveryInitialDelay: Duration
+    @ObservationIgnored private let qualityRecoveryReloadDelay: Duration
     @ObservationIgnored private let controller: any YouTubeWatchPlaybackControlling
     @ObservationIgnored private let shouldPopOutOnNavigateAway: @MainActor () -> Bool
     @ObservationIgnored private let logger = DiagnosticsLogger.player
@@ -72,10 +75,14 @@ final class YouTubePlayerService {
         webKitManager: WebKitManager = .shared,
         playbackController: (any YouTubeWatchPlaybackControlling)? = nil,
         shouldPopOutOnNavigateAway: @escaping @MainActor () -> Bool = { SettingsManager.shared.popOutVideoOnNavigateAway },
-        playbackLoadingTimeout: Duration = .seconds(15)
+        playbackLoadingTimeout: Duration = .seconds(15),
+        qualityRecoveryInitialDelay: Duration = .milliseconds(1200),
+        qualityRecoveryReloadDelay: Duration = .milliseconds(2500)
     ) {
         let controller = playbackController ?? YouTubeWatchWebView.shared
         self.controller = controller
+        self.qualityRecoveryInitialDelay = qualityRecoveryInitialDelay
+        self.qualityRecoveryReloadDelay = qualityRecoveryReloadDelay
         self.options = YouTubeVideoOptions(controller: controller)
         self.playback = YouTubeVideoPlayback(controller: controller, options: self.options, loadingTimeout: playbackLoadingTimeout)
         self.shouldPopOutOnNavigateAway = shouldPopOutOnNavigateAway
@@ -132,6 +139,7 @@ final class YouTubePlayerService {
 
     func play(video: YouTubeVideo, usesCookieFreeDataStore: Bool = false, startAt: Double? = nil) {
         self.beginIntent()
+        self.qualityRecoveryTask?.cancel()
         let usesCookieFreeDataStore = usesCookieFreeDataStore || self.playbackSession?.usesCookieFreeDataStore == true
         let startAt = startAt.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
         let reusesDocument = startAt == nil && self.currentVideo?.videoId == video.videoId
@@ -177,11 +185,13 @@ final class YouTubePlayerService {
 
     func pause() {
         self.beginIntent()
+        self.qualityRecoveryTask?.cancel()
         self.playback.pause()
     }
 
     func stop() {
         self.beginIntent()
+        self.qualityRecoveryTask?.cancel()
         self.logger.info("YouTubePlayer: stop")
         self.playback.clear()
         self.surfaceLocation = .none
@@ -225,6 +235,39 @@ final class YouTubePlayerService {
     func selectPlaybackRate(_ rate: Double) {
         self.playbackRate = YouTubeWatchScripts.clampedPlaybackRate(rate)
         HapticService.toggle()
+    }
+
+    func selectQuality(_ level: String) {
+        let wasActive = self.playback.phase != .idle
+            && self.playback.video != nil
+            && self.playback.intent.wantsPlayback
+            && !self.playback.isShowingAd
+        let progressBefore = self.playback.progress
+        self.options.selectQuality(level)
+        self.qualityRecoveryTask?.cancel()
+        guard wasActive else { return }
+        self.qualityRecoveryTask = Task { [weak self] in
+            guard let self else { return }
+            try? await Task.sleep(for: self.qualityRecoveryInitialDelay)
+            guard !Task.isCancelled, self.playback.video != nil, !self.playback.isShowingAd,
+                  !Self.isExplicitlyPaused(self.playback.intent) else { return }
+            if !self.playback.isPlaying {
+                self.logger.info("YouTubePlayer: quality switch stalled; resuming playback")
+                self.playback.resume(issuedAt: YouTubeIntentClock.nowMilliseconds)
+            }
+            try? await Task.sleep(for: self.qualityRecoveryReloadDelay)
+            guard !Task.isCancelled, self.playback.video != nil, !self.playback.isShowingAd,
+                  !Self.isExplicitlyPaused(self.playback.intent) else { return }
+            let resetToStart = progressBefore > 5 && self.playback.progress < max(1, progressBefore - 5)
+            guard !self.playback.isPlaying || resetToStart else { return }
+            self.logger.info("YouTubePlayer: quality switch did not recover; reloading video")
+            self.playback.reloadForQualityChange(resumeAt: max(progressBefore, self.playback.progress))
+        }
+    }
+
+    private static func isExplicitlyPaused(_ intent: YouTubePlaybackIntent) -> Bool {
+        if case .pause(explicit: true) = intent { return true }
+        return false
     }
 
     func selectAudioTrack(id: String) {

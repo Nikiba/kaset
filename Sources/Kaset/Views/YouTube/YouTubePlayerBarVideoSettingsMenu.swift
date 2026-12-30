@@ -49,7 +49,7 @@ struct YouTubePlayerBarVideoSettingsMenu: View {
     private var qualitySelection: Binding<String> {
         Binding(
             get: { self.youtubePlayer.options.userPinnedQuality ?? "auto" },
-            set: { self.youtubePlayer.options.selectQuality($0) }
+            set: { self.youtubePlayer.selectQuality($0) }
         )
     }
 }
