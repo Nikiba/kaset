@@ -188,4 +188,5 @@ extension EnvironmentValues {
     @Entry var usesLegacyMacOS15UI = false
     @Entry var libraryViewModel: LibraryViewModel?
     @Entry var onPlaylistDeleted: (() -> Void)?
+    @Entry var sidebarIsCompact = false
 }

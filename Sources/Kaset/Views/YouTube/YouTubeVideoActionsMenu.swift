@@ -5,9 +5,11 @@ struct YouTubeVideoActionsMenu: View {
     let video: YouTubeVideo
     var onFeedback: ((YouTubeFeedbackAction) -> Void)?
 
+    @State private var isPresented = false
+
     var body: some View {
-        Menu {
-            YouTubeVideoActionsContent(video: self.video, onFeedback: self.onFeedback)
+        Button {
+            self.isPresented.toggle()
         } label: {
             Image(systemName: "ellipsis")
                 .rotationEffect(.degrees(90))
@@ -16,11 +18,32 @@ struct YouTubeVideoActionsMenu: View {
                 .frame(width: 26, height: 26)
                 .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
+        .buttonStyle(.plain)
         .help(Text("More"))
         .accessibilityLabel(Text("More"))
+        .popover(isPresented: self.$isPresented, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
+                YouTubeVideoActionsContent(video: self.video, onFeedback: self.onFeedback)
+            }
+            .buttonStyle(YouTubePopoverActionButtonStyle())
+            .padding(6)
+            .frame(width: 250, alignment: .leading)
+        }
+    }
+}
+
+private struct YouTubePopoverActionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(.artworkPrimary.opacity(configuration.isPressed ? 0.12 : 0))
+            )
+            .contentShape(Rectangle())
     }
 }
 

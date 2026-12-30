@@ -8,28 +8,45 @@ struct KasetSidebarRow: View {
 
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.sidebarRowSize) private var rowSize
+    @Environment(\.sidebarIsCompact) private var isCompact
 
     var body: some View {
         let metrics = SidebarMetrics(self.rowSize)
-        Button(action: self.action) {
-            HStack(spacing: SidebarMetrics.gap) {
+        if self.isCompact {
+            Button(action: self.action) {
                 Image(systemName: self.systemImage)
                     .font(.system(size: metrics.iconSize))
                     .foregroundStyle(self.appearsActive ? AnyShapeStyle(.artworkAccent) : AnyShapeStyle(.artworkSecondary))
-                    .frame(width: metrics.iconWidth)
-                    .accessibilityHidden(true)
-                Text(self.title)
-                    .font(.system(size: metrics.textSize))
-                    .foregroundStyle(.artworkPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                    .frame(width: metrics.iconWidth, height: metrics.rowHeight)
+                    .frame(maxWidth: .infinity)
+                    .sidebarChrome(isSelected: self.isSelected)
             }
-            .padding(.horizontal, SidebarMetrics.gap)
-            .frame(maxWidth: .infinity, minHeight: metrics.rowHeight, alignment: .leading)
-            .sidebarChrome(isSelected: self.isSelected)
+            .buttonStyle(SidebarPressStyle())
+            .sidebarListRow()
+            .accessibilityLabel(Text(self.title))
+            .accessibilityAddTraits(self.isSelected ? .isSelected : [])
+            .help(self.title)
+        } else {
+            Button(action: self.action) {
+                HStack(spacing: SidebarMetrics.gap) {
+                    Image(systemName: self.systemImage)
+                        .font(.system(size: metrics.iconSize))
+                        .foregroundStyle(self.appearsActive ? AnyShapeStyle(.artworkAccent) : AnyShapeStyle(.artworkSecondary))
+                        .frame(width: metrics.iconWidth)
+                        .accessibilityHidden(true)
+                    Text(self.title)
+                        .font(.system(size: metrics.textSize))
+                        .foregroundStyle(.artworkPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .padding(.horizontal, SidebarMetrics.gap)
+                .frame(maxWidth: .infinity, minHeight: metrics.rowHeight, alignment: .leading)
+                .sidebarChrome(isSelected: self.isSelected)
+            }
+            .buttonStyle(SidebarPressStyle())
+            .sidebarListRow()
+            .accessibilityAddTraits(self.isSelected ? .isSelected : [])
         }
-        .buttonStyle(SidebarPressStyle())
-        .sidebarListRow()
-        .accessibilityAddTraits(self.isSelected ? .isSelected : [])
     }
 }

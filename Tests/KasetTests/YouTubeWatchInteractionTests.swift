@@ -17,6 +17,35 @@ struct YouTubePlaybackKeyCommandsTests {
         ) == .toggleFullView)
     }
 
+    @Test("Arrow keys map to volume and five-second seek commands including repeats")
+    func arrowKeys() {
+        #expect(YouTubePlaybackKeyCommands.command(
+            keyCode: YouTubePlaybackKeyCommands.upArrowKeyCode,
+            modifiers: [],
+            isRepeat: true
+        ) == .volumeUp)
+        #expect(YouTubePlaybackKeyCommands.command(
+            keyCode: YouTubePlaybackKeyCommands.downArrowKeyCode,
+            modifiers: [],
+            isRepeat: false
+        ) == .volumeDown)
+        #expect(YouTubePlaybackKeyCommands.command(
+            keyCode: YouTubePlaybackKeyCommands.leftArrowKeyCode,
+            modifiers: [],
+            isRepeat: true
+        ) == .seekBackward)
+        #expect(YouTubePlaybackKeyCommands.command(
+            keyCode: YouTubePlaybackKeyCommands.rightArrowKeyCode,
+            modifiers: [],
+            isRepeat: false
+        ) == .seekForward)
+        #expect(YouTubePlaybackKeyCommands.command(
+            keyCode: YouTubePlaybackKeyCommands.rightArrowKeyCode,
+            modifiers: .command,
+            isRepeat: false
+        ) == nil)
+    }
+
     @Test("Modified, repeated, or unrelated keys are ignored")
     func rejectedKeys() {
         #expect(YouTubePlaybackKeyCommands.command(
@@ -41,13 +70,18 @@ struct YouTubePlaybackKeyCommandsTests {
         ) == nil)
     }
 
-    @Test("Caps Lock and numeric pad do not block playback shortcuts")
+    @Test("Caps Lock, numeric pad, and function flags do not block playback shortcuts")
     func ignoredHardwareModifiers() {
         #expect(YouTubePlaybackKeyCommands.command(
             keyCode: YouTubePlaybackKeyCommands.spaceKeyCode,
             modifiers: [.capsLock, .numericPad],
             isRepeat: false
         ) == .togglePlayPause)
+        #expect(YouTubePlaybackKeyCommands.command(
+            keyCode: YouTubePlaybackKeyCommands.rightArrowKeyCode,
+            modifiers: [.function, .numericPad],
+            isRepeat: false
+        ) == .seekForward)
     }
 }
 

@@ -247,6 +247,13 @@ final class YouTubePlayerService {
         self.playback.seekRelative(by: -seconds)
     }
 
+    func changeVolume(by delta: Double) {
+        guard self.currentVideo != nil, delta.isFinite else { return }
+        let next = min(max(self.volume + delta, 0), 1)
+        guard next != self.volume else { return }
+        self.volume = next
+    }
+
     func selectPlaybackRate(_ rate: Double) {
         self.playbackRate = YouTubeWatchScripts.clampedPlaybackRate(rate)
         HapticService.toggle()

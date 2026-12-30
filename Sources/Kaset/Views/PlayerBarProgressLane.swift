@@ -11,6 +11,7 @@ struct PlayerBarProgressLane: View {
     let canSeek: Bool
     let isLoading: Bool
     var onMarkerPreviewChange: ((PlayerBarProgressMarker?) -> Void)?
+    var onHoverTimeChange: ((TimeInterval?) -> Void)?
     let onSeek: (TimeInterval) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -50,7 +51,18 @@ struct PlayerBarProgressLane: View {
                 self.nudge(by: direction == .increment ? 0.02 : -0.02)
             }
             .seekScrubbing(self.$scrub, progress: self.progress, identity: self.identity, canSeek: self.canSeek)
+            .onChange(of: self.hoverTime) { _, time in
+                self.onHoverTimeChange?(time)
+            }
+            .onDisappear {
+                self.onHoverTimeChange?(nil)
+            }
         }
+    }
+
+    private var hoverTime: TimeInterval? {
+        guard let fraction = self.pointerFraction, self.duration.isFinite, self.duration > 0 else { return nil }
+        return min(max(fraction, 0), 1) * self.duration
     }
 
     private var liveIndicator: some View {

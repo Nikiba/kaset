@@ -12,7 +12,6 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     @ViewBuilder let content: (Image) -> Content
     @ViewBuilder let placeholder: () -> Placeholder
 
-    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @State private var loaded: (request: Request, image: NSImage)?
 
     var body: some View {
@@ -21,12 +20,11 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
             ?? self.url.flatMap { ImageCache.shared.cachedImage(for: $0, targetSize: self.targetSize) }
         ZStack {
             if let image {
-                self.content(Image(nsImage: image)).transition(.opacity)
+                self.content(Image(nsImage: image))
             } else {
                 self.placeholder()
             }
         }
-        .animation(self.accessibilityReduceMotion ? nil : .easeIn(duration: 0.25), value: image)
         .task(id: request) {
             guard let url = request.url else { return }
             let image = await ImageCache.shared.image(for: url, targetSize: request.targetSize)

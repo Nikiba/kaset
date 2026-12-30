@@ -32,6 +32,8 @@ struct YouTubeKeyActivityMonitor: NSViewRepresentable {
 
     @MainActor
     final class Coordinator {
+        private static let arrowKeyCodes: Set<UInt16> = [123, 124, 125, 126]
+
         var onKeyDown: @MainActor (NSEvent) -> Bool
         weak var window: NSWindow?
         private var monitor: Any?
@@ -47,7 +49,7 @@ struct YouTubeKeyActivityMonitor: NSViewRepresentable {
                       let window = self.window,
                       event.window === window,
                       !(window.firstResponder is NSText),
-                      !(window.firstResponder is NSButton)
+                      !(window.firstResponder is NSButton) || Self.arrowKeyCodes.contains(event.keyCode)
                 else {
                     return event
                 }

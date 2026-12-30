@@ -223,6 +223,22 @@ struct YouTubePlayerServiceTests {
         #expect(YouTubeVideoOptions.playbackRateDisplayName(1.5, locale: Locale(identifier: "en_US")) == "1.5×")
     }
 
+    @Test("Arrow volume shortcuts step and clamp in ten-percent increments")
+    func changeVolume() {
+        self.playLive("a")
+        self.sut.volume = 0.5
+        let before = self.controller.volumes.count
+        self.sut.changeVolume(by: 0.1)
+        #expect(abs(self.sut.volume - 0.6) < 0.0001)
+        self.sut.changeVolume(by: 2)
+        #expect(self.sut.volume == 1)
+        self.sut.changeVolume(by: -5)
+        #expect(self.sut.volume == 0)
+        self.sut.changeVolume(by: -1)
+        #expect(self.sut.volume == 0)
+        #expect(self.controller.volumes.count - before == 3)
+    }
+
     @Test("Ratings and Watch Later go through the client, roll back on failure, and reset per video")
     func ratingsAndWatchLater() async {
         self.playLive("a")

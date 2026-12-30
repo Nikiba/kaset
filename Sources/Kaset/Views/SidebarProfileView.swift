@@ -176,39 +176,52 @@ private struct SidebarProfileLabel<Avatar: View>: View {
     @ViewBuilder let avatar: (CGFloat) -> Avatar
 
     @Environment(\.sidebarRowSize) private var rowSize
+    @Environment(\.sidebarIsCompact) private var isCompact
     @State private var isHovering = false
 
     var body: some View {
         let metrics = SidebarMetrics(self.rowSize)
         let subtitleSize = max(metrics.textSize - 2, 10)
         let avatarSize = metrics.textSize + subtitleSize + 7
-        HStack(spacing: 10) {
-            self.avatar(avatarSize)
-                .frame(width: avatarSize, height: avatarSize)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(self.title)
-                    .font(.system(size: metrics.textSize, weight: .medium))
-                    .foregroundStyle(.artworkPrimary)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.system(size: subtitleSize))
-                        .foregroundStyle(.sidebarCaption)
-                        .lineLimit(self.wrapsSubtitle ? 2 : 1)
-                }
-            }
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if self.showsSwitcher {
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(self.isHovering ? .artworkPrimary : .artworkTertiary)
+        if self.isCompact {
+            HStack(spacing: 0) {
+                self.avatar(avatarSize)
+                    .frame(width: avatarSize, height: avatarSize)
                     .accessibilityHidden(true)
             }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+            .onHover { self.isHovering = $0 }
+        } else {
+            HStack(spacing: 10) {
+                self.avatar(avatarSize)
+                    .frame(width: avatarSize, height: avatarSize)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(self.title)
+                        .font(.system(size: metrics.textSize, weight: .medium))
+                        .foregroundStyle(.artworkPrimary)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.system(size: subtitleSize))
+                            .foregroundStyle(.sidebarCaption)
+                            .lineLimit(self.wrapsSubtitle ? 2 : 1)
+                    }
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if self.showsSwitcher {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(self.isHovering ? .artworkPrimary : .artworkTertiary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, SidebarMetrics.gap + 2)
+            .contentShape(Rectangle())
+            .onHover { self.isHovering = $0 }
         }
-        .padding(.horizontal, SidebarMetrics.gap + 2)
-        .contentShape(Rectangle())
-        .onHover { self.isHovering = $0 }
     }
 }
 

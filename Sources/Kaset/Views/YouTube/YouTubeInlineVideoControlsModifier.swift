@@ -128,6 +128,21 @@ struct YouTubeInlineVideoControlsModifier: ViewModifier {
             guard self.youtubePlayer.currentVideo != nil, self.youtubePlayer.surfaceLocation == .inline else { return false }
             YouTubeVideoWindowController.shared.toggleFullView(for: self.youtubePlayer)
             return true
+        case .volumeUp, .volumeDown, .seekBackward, .seekForward:
+            guard self.youtubePlayer.currentVideo != nil else { return false }
+            switch command {
+            case .volumeUp:
+                self.youtubePlayer.changeVolume(by: 0.1)
+            case .volumeDown:
+                self.youtubePlayer.changeVolume(by: -0.1)
+            case .seekForward:
+                self.youtubePlayer.seekForward(by: 5)
+            case .seekBackward:
+                self.youtubePlayer.seekBackward(by: 5)
+            default:
+                break
+            }
+            return true
         }
     }
 

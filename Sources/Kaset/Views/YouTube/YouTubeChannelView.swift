@@ -145,18 +145,6 @@ struct YouTubeChannelView: View {
                         }
                         .disabled(self.viewModel.isTogglingSubscription)
                     }
-                    if let postsTab = detail.tabs.first(where: { $0.kind == .posts }) {
-                        Button {
-                            Task { await self.viewModel.selectTab(postsTab) }
-                        } label: {
-                            Label(String(localized: "Community"), systemImage: "person.2")
-                                .font(.system(size: 12, weight: .semibold))
-                                .padding(.horizontal, 16)
-                                .frame(height: 36)
-                                .compatGlass(interactive: true, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
                 }
                 .padding(.top, 4)
             }

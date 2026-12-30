@@ -189,7 +189,6 @@ struct PlaylistDetailView: View {
                 ) {
                     self.trackContextMenu(track, detail: detail, canRemove: canRemove, play: play)
                 }
-                .staggeredAppearance(index: min(index, 10))
                 if index < detail.tracks.count - 1 {
                     ArtworkDivider().padding(.leading, detail.isAlbum ? 40 : 96)
                 }

@@ -6,18 +6,23 @@ struct CollapsibleSidebarSection<Rows: View, Accessory: View>: View {
     @ViewBuilder let accessory: () -> Accessory
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sidebarIsCompact) private var isCompact
     @State private var settings = SettingsManager.shared
 
     var body: some View {
-        HStack(spacing: 0) {
-            self.disclosure
-            self.accessory()
-        }
-        .sidebarChrome()
-        .padding(.top, SidebarMetrics.gap)
-        .sidebarListRow()
-        if !self.isCollapsed {
+        if self.isCompact {
             self.rows()
+        } else {
+            HStack(spacing: 0) {
+                self.disclosure
+                self.accessory()
+            }
+            .sidebarChrome()
+            .padding(.top, SidebarMetrics.gap)
+            .sidebarListRow()
+            if !self.isCollapsed {
+                self.rows()
+            }
         }
     }
 

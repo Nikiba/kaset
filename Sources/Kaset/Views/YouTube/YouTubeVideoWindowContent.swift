@@ -141,6 +141,18 @@ struct YouTubeVideoWindowContent: View {
         case .toggleFullView:
             YouTubeVideoWindowController.shared.toggleFullView(for: self.youtubePlayer)
             return true
+        case .volumeUp:
+            self.youtubePlayer.changeVolume(by: 0.1)
+            return true
+        case .volumeDown:
+            self.youtubePlayer.changeVolume(by: -0.1)
+            return true
+        case .seekForward:
+            self.youtubePlayer.seekForward(by: 5)
+            return true
+        case .seekBackward:
+            self.youtubePlayer.seekBackward(by: 5)
+            return true
         }
     }
 

@@ -41,9 +41,6 @@ struct VideoCard: View {
             }
             .padding(.horizontal, 2)
         }
-        .contextMenu {
-            YouTubeVideoActionsContent(video: self.video, onFeedback: self.onFeedback)
-        }
     }
 
     @ViewBuilder

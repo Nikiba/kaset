@@ -6,6 +6,7 @@ struct SourceToggleView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.sidebarRowSize) private var rowSize
+    @Environment(\.sidebarIsCompact) private var isCompact
     @Environment(YouTubePlayerService.self) private var youtubePlayer
     @State private var settings = SettingsManager.shared
 
@@ -40,13 +41,15 @@ struct SourceToggleView: View {
                     .font(.system(size: metrics.iconSize - 2))
                     .foregroundStyle(isSelected && self.appearsActive ? AnyShapeStyle(.artworkAccent) : AnyShapeStyle(.sidebarCaption))
                     .accessibilityHidden(true)
-                Text(source.displayName)
-                    .font(.system(size: metrics.textSize))
-                    .foregroundStyle(isSelected ? .artworkPrimary : .sidebarCaption)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                if !self.isCompact {
+                    Text(source.displayName)
+                        .font(.system(size: metrics.textSize))
+                        .foregroundStyle(isSelected ? .artworkPrimary : .sidebarCaption)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             }
-            .padding(.horizontal, SidebarMetrics.gap)
+            .padding(.horizontal, self.isCompact ? 0 : SidebarMetrics.gap)
             .frame(maxWidth: .infinity, minHeight: metrics.rowHeight)
             .contentShape(SidebarMetrics.shape)
         }

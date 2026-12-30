@@ -6,6 +6,7 @@ struct YouTubePlayerBarTimelineLane: View {
     let isLive: Bool
     let canSeek: Bool
     let onMarkerPreviewChange: (PlayerBarProgressMarker?) -> Void
+    var onHoverTimeChange: ((TimeInterval?) -> Void)? = nil
 
     @Environment(YouTubePlayerService.self) private var youtubePlayer
     @State private var scrub = SeekScrub.idle
@@ -21,7 +22,8 @@ struct YouTubePlayerBarTimelineLane: View {
             isLive: self.isLive,
             canSeek: self.canSeek,
             isLoading: self.youtubePlayer.isPlaybackLoading,
-            onMarkerPreviewChange: self.onMarkerPreviewChange
+            onMarkerPreviewChange: self.onMarkerPreviewChange,
+            onHoverTimeChange: self.onHoverTimeChange
         ) { self.youtubePlayer.seek(to: $0) }
     }
 }

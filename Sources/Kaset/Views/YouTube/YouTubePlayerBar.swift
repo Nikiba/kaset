@@ -18,6 +18,8 @@ struct YouTubePlayerBar: View {
     @State private var settings = SettingsManager.shared
     @State private var showsVolumeOverlay = false
     @State private var chapterPreviewMarker: PlayerBarProgressMarker?
+    @State private var seekPreviewTime: TimeInterval?
+    @State private var storyboardSheet: StoryboardSheet?
 
     init(isDetachedWindow: Bool, onVolumeOverlayChange: ((Bool) -> Void)? = nil) {
         self.isDetachedWindow = isDetachedWindow
@@ -42,8 +44,23 @@ struct YouTubePlayerBar: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
+        .overlay(alignment: .topLeading) {
+            self.seekPreviewOverlay
+        }
+        .task(id: self.youtubePlayer.currentVideo?.videoId) {
+            self.storyboardSheet = nil
+            self.seekPreviewTime = nil
+            guard let videoId = self.youtubePlayer.currentVideo?.videoId else { return }
+            let sheet = await self.youtubePlayer.options.storyboard(for: videoId)
+            guard !Task.isCancelled, self.youtubePlayer.currentVideo?.videoId == videoId else { return }
+            self.storyboardSheet = sheet
+            if let firstSheet = sheet?.sheetURLs.first {
+                await ImageCache.shared.prefetch(urls: [firstSheet])
+            }
+        }
         .onChange(of: self.currentSeekIdentity) { _, _ in
             self.chapterPreviewMarker = nil
+            self.seekPreviewTime = nil
         }
         .onChange(of: self.canSeek) { _, _ in
             self.chapterPreviewMarker = nil
@@ -77,6 +94,43 @@ struct YouTubePlayerBar: View {
         }
     }
 
+    @ViewBuilder
+    private var seekPreviewOverlay: some View {
+        if self.canSeek, let time = self.seekPreviewTime, self.youtubePlayer.duration > 0 {
+            GeometryReader { proxy in
+                self.seekPreview(at: time, sheet: self.storyboardSheet, proxy: proxy)
+            }
+            .allowsHitTesting(false)
+            .transition(.opacity)
+        }
+    }
+
+    private func seekPreview(at time: TimeInterval, sheet: StoryboardSheet?, proxy: GeometryProxy) -> some View {
+        let outerWidth = proxy.size.width
+        let contentWidth = max(0, outerWidth - 32)
+        let usesCompact = contentWidth <= PlayerBarLayout.compactDetailsBreakpoint
+        let hides = contentWidth <= self.hiddenVideoDetailsBreakpoint
+        let detailsWidth: CGFloat = hides ? 0 : (usesCompact ? Self.compactVideoDetailsWidth : Self.fullVideoDetailsWidth)
+        let hasOptions = self.visibleOptionCount > 0
+        let optionsWidth = PlayerBarLayout.playbackOptionsWidth(visibleCount: self.visibleOptionCount)
+        let spacingTotal = 10 * CGFloat((hides ? 0 : 1) + (hasOptions ? 1 : 0))
+        let leadingInset: CGFloat = hides ? Self.hiddenDetailsLeadingInset : 0
+        let sectionWidth = max(1, contentWidth - detailsWidth - optionsWidth - spacingTotal)
+        let laneWidth = max(1, sectionWidth - leadingInset)
+        let laneOrigin = 16 + (hides ? 0 : detailsWidth + 10) + leadingInset
+        let fraction = min(max(time / self.youtubePlayer.duration, 0), 1)
+        let halfWidth: CGFloat = 84
+        let lower = 16 + halfWidth
+        let upper = max(lower, outerWidth - 16 - halfWidth)
+        let centerX = min(max(laneOrigin + CGFloat(fraction) * laneWidth, lower), upper)
+        return YouTubeSeekPreviewView(
+            time: time,
+            frame: sheet?.frame(at: fraction),
+            fallbackURL: self.youtubePlayer.currentVideo?.thumbnailURL
+        )
+            .position(x: centerX, y: -73)
+    }
+
     private var progressSection: some View {
         ZStack(alignment: .top) {
             Group {
@@ -88,7 +142,8 @@ struct YouTubePlayerBar: View {
                         segments: self.canSeek ? YouTubeChapterProgress.segments(chapters: self.youtubePlayer.options.chapters, duration: self.youtubePlayer.duration) : [],
                         isLive: self.isLive,
                         canSeek: self.canSeek,
-                        onMarkerPreviewChange: { self.chapterPreviewMarker = $0 }
+                        onMarkerPreviewChange: { self.chapterPreviewMarker = $0 },
+                        onHoverTimeChange: { self.seekPreviewTime = $0 }
                     )
                 }
             }

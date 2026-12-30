@@ -16,6 +16,8 @@ struct MainWindow: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var settings = SettingsManager.shared
     @State private var failOpenIdentity: UInt64?
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var isSidebarCompact = false
 
     private var auth: AuthService {
         self.model.services.auth
@@ -139,7 +141,7 @@ struct MainWindow: View {
 
     private var mainContent: some View {
         ZStack(alignment: .trailing) {
-            NavigationSplitView {
+            NavigationSplitView(columnVisibility: self.$columnVisibility) {
                 ZStack {
                     if self.isMusic {
                         Sidebar(model: self.model)
@@ -150,7 +152,11 @@ struct MainWindow: View {
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { SidebarFooterView() }
-                .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 300)
+                .navigationSplitViewColumnWidth(
+                    min: self.isSidebarCompact ? 64 : 200,
+                    ideal: self.isSidebarCompact ? 72 : 220,
+                    max: self.isSidebarCompact ? 88 : 300
+                )
             } detail: {
                 if self.isMusic {
                     MusicDetail(model: self.model)
@@ -160,6 +166,13 @@ struct MainWindow: View {
             }
             .id(ObjectIdentifier(self.model.pages))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .environment(\.sidebarIsCompact, self.isSidebarCompact)
+            .animation(.easeInOut(duration: 0.2), value: self.isSidebarCompact)
+            .onChange(of: self.columnVisibility) { _, visibility in
+                guard visibility == .detailOnly else { return }
+                self.isSidebarCompact.toggle()
+                self.columnVisibility = .all
+            }
 
             self.sidePanel
 
