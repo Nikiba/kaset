@@ -75,8 +75,8 @@ and suggestion submissions are never retried automatically. See
 | Home feed | `browse` `FEwhat_to_watch` |
 | Explore | `browse` `FE{gaming,news,sports,live,fashion,learning}_destination` |
 | Subscriptions feed | `browse` `FEsubscriptions` |
-| Subscribed channels | `guide` (scoped to `guideSubscriptionsSectionRenderer`) |
-| History | `browse` `FEhistory` |
+| Subscribed channels | `guide` (scoped to `guideSubscriptionsSectionRenderer`); all subscriptions: `browse` `FEchannels` with continuation |
+| History | `browse` `FEhistory` (+ continuation; day headers carry dates) |
 | Watch Later / Liked | `browse` `VLWL` / `VLLL` (playlist page) |
 | User playlists | `browse` `FEplaylist_aggregation` |
 | Search | `search` (+`params` filters: videos `EgIQAQ==`, channels `EgIQAg==`, playlists `EgIQAw==`) |
@@ -92,6 +92,21 @@ and suggestion submissions are never retried automatically. See
 
 Note: YouTube retired the Trending feed (`FEtrending` → HTTP 400); the
 Explore surface uses the destination feeds that replaced it.
+
+### Cleanup scan
+
+The Cleanup tab reads the signed-in user's own activity: the full subscription
+list (`FEchannels`, paged), watch history (`FEhistory`, paged, with the day
+labels from `itemSectionRenderer` headers), and the liked playlist (`LL`,
+newest like first). History is written into a local snapshot
+(`Application Support/Kaset/youtube-cleanup.json`) keyed by account identity:
+each video keeps its latest watch date, so "watched videos from channel" is a
+unique-video count and "last watched" is the newest date. Likes have no
+timestamp in InnerTube — the snapshot only keeps the playlist order, so the UI
+shows the ordinal of the newest liked video for a channel and, when that video
+is also in history, its watch date as an approximation. The first scan walks
+every page; later scans stop at the first page whose videos are all already
+known, and the snapshot is saved after each page so cancel keeps progress.
 
 ### Renderer Generations
 

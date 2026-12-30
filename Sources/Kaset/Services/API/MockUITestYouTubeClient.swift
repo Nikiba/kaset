@@ -132,6 +132,18 @@ final class MockUITestYouTubeClient: YouTubeClientProtocol {
         [Self.channel]
     }
 
+    func getPlaylistPage(playlistId _: String, continuation _: String?) async throws -> Page<YouTubeVideo> {
+        Page(items: Self.videos)
+    }
+
+    func getSubscribedChannelsPage(continuation _: String?) async throws -> Page<YouTubeChannel> {
+        Page(items: [Self.channel])
+    }
+
+    func getHistoryPage(continuation _: String?) async throws -> YouTubeHistoryPage {
+        YouTubeHistoryPage()
+    }
+
     func getUserPlaylists() async throws -> [YouTubePlaylist] {
         [Self.playlist]
     }

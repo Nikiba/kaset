@@ -20,7 +20,7 @@ final class YouTubeAPISession {
     static let origin = "https://www.youtube.com"
     private static let baseURL = "https://www.youtube.com/youtubei/v1"
     private static let cachePrefix = "yt:"
-    private static let privateBrowseIds: Set<String> = ["FEsubscriptions", "FElibrary", "FEhistory", "FEplaylist_aggregation", "VLWL", "VLLL"]
+    private static let privateBrowseIds: Set<String> = ["FEsubscriptions", "FElibrary", "FEhistory", "FEplaylist_aggregation", "FEchannels", "VLWL", "VLLL"]
     private static let privateEndpoints: Set<String> = [
         "guide", "like/like", "like/dislike", "like/removelike", "subscription/subscribe", "subscription/unsubscribe",
         "browse/edit_playlist", "comment/create_comment", "comment/create_comment_reply", "comment/perform_comment_action", "feedback",

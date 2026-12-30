@@ -44,8 +44,16 @@ final class MainWindowModel {
     init(services: AppServices) {
         self.services = services
         self.pages = MusicPages(client: services.client)
-        self.youtube = YouTubeViewModelStore(client: services.youtubeClient)
+        self.youtube = Self.makeYouTubeStore(services: services)
         self.musicRoute = .item(SettingsManager.shared.launchNavigationItem)
+    }
+
+    private static func makeYouTubeStore(services: AppServices) -> YouTubeViewModelStore {
+        let accounts = services.accounts
+        return YouTubeViewModelStore(
+            client: services.youtubeClient,
+            accountIdentity: { [weak accounts] in accounts?.currentAccount?.cacheIdentity }
+        )
     }
 
     var selectedItem: NavigationItem? {
@@ -142,7 +150,7 @@ final class MainWindowModel {
 
     func rebuildForLanguageChange() {
         self.rebuildPages(accountId: self.services.accounts.currentAccount?.id)
-        self.youtube = YouTubeViewModelStore(client: self.services.youtubeClient)
+        self.youtube = Self.makeYouTubeStore(services: self.services)
     }
 
     func normalizeGuestSelections() {

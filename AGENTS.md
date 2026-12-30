@@ -142,8 +142,8 @@ CI фиксирует версию SwiftFormat (см. `.github/workflows/lint.ym
 
 - Коммиты — **по-русски**, тема ≤ 55 символов, тело — короткие пункты ≤ 120 символов.
 - Одна задача — один осмысленный коммит; перед коммитом смотри `git status` и `git diff --check`.
-- `origin` указывает на upstream `sozercan/kaset`; не пушь форковые изменения в upstream без
-  явного указания.
+- `origin` указывает на форк `Nikiba/kaset`, `upstream` — на `sozercan/kaset`; форковые
+  изменения пушить в `origin`, в upstream — только по явному указанию.
 
 ---
 
@@ -382,6 +382,9 @@ docs/                         подробная документация и ADR
     `getChannelTabContinuation(continuation:)` — канал (см. §9.4);
   - `getPlaylist(playlistId:)`, `getDestinationFeed(_:)`, `getShorts()`,
     `getSubscribedChannels()`, `getHistory()`, `getUserPlaylists()`;
+  - для «Чистки»: `getSubscribedChannelsPage(continuation:)` (`FEchannels`),
+    `getHistoryPage(continuation:)` (`FEhistory` через `YouTubeHistoryParser`),
+    `getPlaylistPage(playlistId:continuation:)` (`VLLL` + continuation);
   - мутации: `rateVideo`, `setSubscribed`, `setWatchLater`, `addVideoToPlaylist`,
     `sendFeedback(token:)`, `getComments`, `postComment`, `performCommentAction`;
   - Ask: `loadAskConversation`, `continueAskConversation` (отдельный строгий транспорт).
@@ -483,7 +486,7 @@ swift run api-explorer --youtube browse FEwhat_to_watch
 ### 9.1. Навигация и состояние
 
 - `YouTubeNavigationItem`: `home`, `search`, `subscriptions`, `explore`, `shorts`,
-  `likedVideos`, `watchLater`, `playlists`, `history`; часть требует входа (`requiresSignIn`).
+  `likedVideos`, `watchLater`, `playlists`, `history`, `cleanup`; часть требует входа (`requiresSignIn`).
 - `YouTubeViewModelStore` (`@MainActor @Observable`) создаётся в `MainWindowModel` и хранит:
   `navigationPath` (`NavigationPath`), `client`, долгоживущие вью-модели/лоадеры:
   `home`, `search`, `explore`, `shorts`, `subscriptions`, `history`, `playlists`,
@@ -558,6 +561,20 @@ swift run api-explorer --youtube browse FEwhat_to_watch
   (`getUserPlaylists`, `getPlaylist(playlistId:)`, `WL` — Watch Later, `LL` — Liked);
   сетка `YouTubeVideoGrid` (LazyVGrid `VideoCard`). `YouTubePlaylistDetailView` не имеет
   пагинации в текущей версии — `getPlaylist` отдаёт первую страницу.
+- `YouTubeCleanupView`/`YouTubeCleanupViewModel` (вкладка «Cleanup», иконка `broom`):
+  полный список подписок через `getSubscribedChannelsPage` (`FEchannels` с continuation,
+  fallback на `guide` при пустом результате); обход истории через `getHistoryPage`
+  (`YouTubeHistoryParser`: даты из заголовков `itemSectionRenderer`, перенос последней даты
+  на страницы без заголовка, Shorts-локкапы с `channelId`); обход лайкнутого `LL` через
+  `getPlaylistPage`. Снапшот — `YouTubeCleanupSnapshot` в
+  `Application Support/Kaset/youtube-cleanup.json` (`YouTubeCleanupSnapshotFileStore`,
+  привязка к `accountIdentity` аккаунта). `YouTubeCleanupAggregator` считает уникальные
+  просмотренные видео на канал (`inHistory`, дедуп по `videoId`), последний просмотр и
+  последний лайк. Даты лайка InnerTube не отдаёт: хранится порядок `likedOrder`, в UI —
+  порядковый номер последнего лайка канала и дата просмотра этого видео из истории, если
+  она есть. Повторный запуск докатывает новые страницы и останавливается на первой, где все
+  видео уже известны; отмена (`cancelScan`) сохраняет частичный снапшот. Тесты:
+  `YouTubeCleanupTests.swift` (парсер истории/дат, FEchannels, снапшот, вью-модель).
 
 ### 9.4. Страница канала (важно для форка)
 
@@ -869,7 +886,9 @@ swift run api-explorer --youtube browse FEwhat_to_watch
 - `AppLocalizationTests`/`LocalizationCatalogParityTests`: совпадение ключей во всех языках.
 - `PlaylistDetailViewModelTests`, `YouTubeHomeViewModelTests`, `YouTubeLoaderTests`,
   `ImageCacheTests`, `DeepColor*`, `MusicStreamTests` и др.
-- Полный прогон на момент написания: ~1495 тестов, 0 падений (запускай `--no-parallel`).
+- `YouTubeCleanupTests`: `YouTubeHistoryParser`/`YouTubeHistoryDateParser`, `FEchannels`,
+  снапшот и агрегатор, вью-модель «Чистки» (обход, инкремент, отмена, отписка).
+- Полный прогон на момент написания: ~1510 тестов, 0 падений (запускай `--no-parallel`).
 
 ### 12.3. Отладка в живом приложении
 

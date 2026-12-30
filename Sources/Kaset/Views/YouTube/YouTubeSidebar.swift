@@ -25,6 +25,7 @@ struct YouTubeSidebar: View {
                     self.row(for: .watchLater)
                     self.row(for: .playlists)
                     self.row(for: .history)
+                    self.row(for: .cleanup)
                 }
             }
         }

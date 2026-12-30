@@ -144,6 +144,8 @@ struct YouTubeContentView: View {
             YouTubePlaylistsView(loader: self.store.playlists)
         case .history:
             YouTubeHistoryView(loader: self.store.history)
+        case .cleanup:
+            YouTubeCleanupView(model: self.store.cleanup)
         }
     }
 }
@@ -158,6 +160,7 @@ enum YouTubeNavigationItem: String, Hashable, CaseIterable, Identifiable {
     case watchLater = "Watch Later"
     case playlists = "Playlists"
     case history = "History"
+    case cleanup = "Cleanup"
 
     var id: String {
         rawValue
@@ -183,6 +186,8 @@ enum YouTubeNavigationItem: String, Hashable, CaseIterable, Identifiable {
             String(localized: "Playlists")
         case .history:
             String(localized: "History")
+        case .cleanup:
+            String(localized: "Cleanup")
         }
     }
 
@@ -206,6 +211,8 @@ enum YouTubeNavigationItem: String, Hashable, CaseIterable, Identifiable {
             "list.and.film"
         case .history:
             "clock.arrow.circlepath"
+        case .cleanup:
+            "broom"
         }
     }
 
@@ -213,7 +220,7 @@ enum YouTubeNavigationItem: String, Hashable, CaseIterable, Identifiable {
         switch self {
         case .home, .search, .explore, .shorts:
             false
-        case .subscriptions, .likedVideos, .watchLater, .playlists, .history:
+        case .subscriptions, .likedVideos, .watchLater, .playlists, .history, .cleanup:
             true
         }
     }

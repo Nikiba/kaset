@@ -165,8 +165,43 @@ final class YouTubeClient: YouTubeClientProtocol {
         return YouTubeFeedParser.playlist(json, playlistId: id)
     }
 
+    func getPlaylistPage(playlistId: String, continuation: String?) async throws -> Page<YouTubeVideo> {
+        if let continuation, !continuation.isEmpty {
+            let json = try await self.api.json("browse", body: ["continuation": .string(continuation)])
+            return YouTubeFeedParser.continuation(json).page
+        }
+        let id = playlistId.hasPrefix("VL") ? String(playlistId.dropFirst(2)) : playlistId
+        let json = try await self.api.json(
+            "browse",
+            body: ["browseId": .string("VL\(id)")],
+            ttl: APICache.TTL.playlist,
+            bypassCache: true
+        )
+        return YouTubeFeedParser.collect(json["contents"]).page
+    }
+
     func getSubscribedChannels() async throws -> [YouTubeChannel] {
         try await YouTubeFeedParser.subscribedChannels(self.api.json("guide", body: [:], ttl: APICache.TTL.library))
+    }
+
+    func getSubscribedChannelsPage(continuation: String?) async throws -> Page<YouTubeChannel> {
+        let body: JSON = if let continuation, !continuation.isEmpty {
+            ["continuation": .string(continuation)]
+        } else {
+            ["browseId": "FEchannels"]
+        }
+        let json = try await self.api.json("browse", body: body, ttl: APICache.TTL.library, bypassCache: true)
+        return YouTubeFeedParser.subscribedChannelsPage(json)
+    }
+
+    func getHistoryPage(continuation: String?) async throws -> YouTubeHistoryPage {
+        let body: JSON = if let continuation, !continuation.isEmpty {
+            ["continuation": .string(continuation)]
+        } else {
+            ["browseId": "FEhistory"]
+        }
+        let json = try await self.api.json("browse", body: body, ttl: APICache.TTL.search, bypassCache: true)
+        return YouTubeHistoryParser.page(json)
     }
 
     func getUserPlaylists() async throws -> [YouTubePlaylist] {

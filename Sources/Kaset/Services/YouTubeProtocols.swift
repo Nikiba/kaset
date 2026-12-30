@@ -25,7 +25,10 @@ protocol YouTubeClientProtocol: Sendable {
     func getChannelTab(channelId: String, params: String) async throws -> YouTubeChannelTabContent
     func getChannelTabContinuation(continuation: String) async throws -> YouTubeChannelTabContent
     func getPlaylist(playlistId: String) async throws -> YouTubePlaylistDetail
+    func getPlaylistPage(playlistId: String, continuation: String?) async throws -> Page<YouTubeVideo>
     func getSubscribedChannels() async throws -> [YouTubeChannel]
+    func getSubscribedChannelsPage(continuation: String?) async throws -> Page<YouTubeChannel>
+    func getHistoryPage(continuation: String?) async throws -> YouTubeHistoryPage
     func getUserPlaylists() async throws -> [YouTubePlaylist]
     func rateVideo(videoId: String, rating: YouTubeRating) async throws
     func setSubscribed(_ subscribed: Bool, channelId: String) async throws

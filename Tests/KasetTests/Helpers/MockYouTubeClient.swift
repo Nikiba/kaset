@@ -23,7 +23,10 @@ final class MockYouTubeClient: YouTubeClientProtocol {
     var channelTabContent: YouTubeChannelTabContent?
     var channelTabContinuationContent: YouTubeChannelTabContent?
     var playlistDetail: YouTubePlaylistDetail?
+    var playlistPages: [String: Page<YouTubeVideo>] = [:]
     var subscribedChannels: [YouTubeChannel] = []
+    var subscribedChannelPages: [String: Page<YouTubeChannel>] = [:]
+    var historyPages: [String: YouTubeHistoryPage] = [:]
     var userPlaylists: [YouTubePlaylist] = []
     var accountSearchHistory: [String] = []
 
@@ -160,6 +163,33 @@ final class MockYouTubeClient: YouTubeClientProtocol {
 
     func getSubscribedChannels() async throws -> [YouTubeChannel] {
         try await self.record("subscribedChannels", returning: self.subscribedChannels)
+    }
+
+    func getPlaylistPage(playlistId: String, continuation: String?) async throws -> Page<YouTubeVideo> {
+        let fallback: Page<YouTubeVideo> = if continuation == nil, let detail = self.playlistDetail {
+            Page(items: detail.videos)
+        } else {
+            Page(items: [])
+        }
+        return try await self.record(
+            "playlistPage", "\(playlistId),\(continuation ?? "")",
+            returning: self.playlistPages[continuation ?? ""] ?? fallback
+        )
+    }
+
+    func getSubscribedChannelsPage(continuation: String?) async throws -> Page<YouTubeChannel> {
+        let fallback = Page(items: continuation == nil ? self.subscribedChannels : [], next: nil)
+        return try await self.record(
+            "subscribedChannelsPage", continuation ?? "",
+            returning: self.subscribedChannelPages[continuation ?? ""] ?? fallback
+        )
+    }
+
+    func getHistoryPage(continuation: String?) async throws -> YouTubeHistoryPage {
+        try await self.record(
+            "historyPage", continuation ?? "",
+            returning: self.historyPages[continuation ?? ""] ?? YouTubeHistoryPage()
+        )
     }
 
     func getUserPlaylists() async throws -> [YouTubePlaylist] {

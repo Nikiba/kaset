@@ -90,6 +90,59 @@ enum YouTubeFeedParser {
         return channels.filter { seen.insert($0.channelId).inserted }
     }
 
+    static func subscribedChannelsPage(_ json: JSON) -> Page<YouTubeChannel> {
+        var channels: [YouTubeChannel] = []
+        var seen = Set<String>()
+        self.collectChannels(json, into: &channels, seen: &seen)
+        let next = json.all("continuationCommand").lazy.compactMap { $0["token"].string }.first
+            ?? json.all("reloadContinuationData").lazy.compactMap { $0["continuation"].string }.first
+        return Page(items: channels, next: next)
+    }
+
+    private static func collectChannels(_ node: JSON, into channels: inout [YouTubeChannel], seen: inout Set<String>) {
+        switch node {
+        case let .object(object):
+            for key in ["channelRenderer", "gridChannelRenderer", "channelListItemRenderer"] {
+                if let channel = object[key].flatMap(self.channel(from:)) {
+                    if seen.insert(channel.channelId).inserted { channels.append(channel) }
+                }
+            }
+            if let lockup = object["lockupViewModel"], let channel = self.channelLockup(lockup) {
+                if seen.insert(channel.channelId).inserted { channels.append(channel) }
+            }
+            for key in object.keys.sorted() {
+                if let child = object[key] { self.collectChannels(child, into: &channels, seen: &seen) }
+            }
+        case let .array(array):
+            array.forEach { self.collectChannels($0, into: &channels, seen: &seen) }
+        default:
+            break
+        }
+    }
+
+    private static func channel(from renderer: JSON) -> YouTubeChannel? {
+        if let channel = YouTubeItemParser.channel(renderer) {
+            return channel
+        }
+        guard let channelId = renderer["channelId"].string ?? renderer["navigationEndpoint"]["browseEndpoint"]["browseId"].string,
+              channelId.hasPrefix("UC"),
+              let name = YouTubeItemParser.text(renderer["title"])
+        else { return nil }
+        return YouTubeChannel(channelId: channelId, name: name, thumbnailURL: YouTubeItemParser.thumbnail(renderer["thumbnail"]))
+    }
+
+    private static func channelLockup(_ lockup: JSON) -> YouTubeChannel? {
+        guard let contentType = lockup["contentType"].string, contentType.contains("CHANNEL") else { return nil }
+        let metadata = lockup["metadata"]["lockupMetadataViewModel"]
+        guard let name = metadata["title"]["content"].string, !name.isEmpty,
+              let channelId = lockup.all("browseEndpoint").lazy.compactMap({ $0["browseId"].string }).first(where: { $0.hasPrefix("UC") })
+        else { return nil }
+        let thumbnail = YouTubeItemParser.bestURL(
+            lockup["contentImage"]["thumbnailViewModel"]["image"]["sources"].array
+        )
+        return YouTubeChannel(channelId: channelId, name: name, thumbnailURL: thumbnail)
+    }
+
     static func playlists(_ json: JSON) -> [YouTubePlaylist] {
         var seen = Set<String>()
         return self.lockups(json).compactMap(YouTubeItemParser.playlist).filter { seen.insert($0.playlistId).inserted }

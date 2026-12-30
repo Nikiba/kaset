@@ -7,6 +7,7 @@ import SwiftUI
 final class YouTubeViewModelStore {
     let client: any YouTubeClientProtocol
     var navigationPath = NavigationPath()
+    private(set) var cleanup: YouTubeCleanupViewModel
     private(set) var home: YouTubeHomeViewModel
     private(set) var search: YouTubeSearchViewModel
     private(set) var explore: YouTubeLoader<[YouTubeVideo]>
@@ -14,6 +15,7 @@ final class YouTubeViewModelStore {
     private(set) var subscriptions: YouTubeLoader<YouTubeSubscriptions>
     private(set) var history: YouTubeLoader<[YouTubeVideo]>
     private(set) var playlists: YouTubeLoader<[YouTubePlaylist]>
+    private let accountIdentity: (() -> String?)?
     var exploreDestination: YouTubeDestination = .gaming {
         didSet {
             guard oldValue != self.exploreDestination else { return }
@@ -22,8 +24,18 @@ final class YouTubeViewModelStore {
         }
     }
 
-    init(client: any YouTubeClientProtocol) {
+    init(
+        client: any YouTubeClientProtocol,
+        accountIdentity: (() -> String?)? = nil,
+        cleanupStore: (any YouTubeCleanupSnapshotStoring)? = nil
+    ) {
         self.client = client
+        self.accountIdentity = accountIdentity
+        self.cleanup = YouTubeCleanupViewModel(
+            client: client,
+            store: cleanupStore ?? YouTubeCleanupSnapshotFileStore(),
+            accountIdentity: accountIdentity
+        )
         self.home = YouTubeHomeViewModel(client: client)
         self.search = YouTubeSearchViewModel(client: client)
         self.explore = Self.explore(client, .gaming)
@@ -47,12 +59,13 @@ final class YouTubeViewModelStore {
     }
 
     func resetForAccountChange(preservingVideo: YouTubeVideo? = nil) {
+        self.cleanup.cancelScan()
         self.home.cancelLoad()
         self.search.cancelSearch()
         [self.explore, self.shorts, self.history].forEach { $0.reset() }
         self.subscriptions.reset()
         self.playlists.reset()
-        let fresh = YouTubeViewModelStore(client: self.client)
+        let fresh = YouTubeViewModelStore(client: self.client, accountIdentity: self.accountIdentity)
         if let preservingVideo {
             self.navigationPath = NavigationPath([YouTubeRoute.watch(preservingVideo)])
         } else {
@@ -60,6 +73,7 @@ final class YouTubeViewModelStore {
         }
         (self.home, self.search, self.explore, self.shorts) = (fresh.home, fresh.search, Self.explore(self.client, self.exploreDestination), fresh.shorts)
         (self.subscriptions, self.history, self.playlists) = (fresh.subscriptions, fresh.history, fresh.playlists)
+        self.cleanup = fresh.cleanup
     }
 
     func refreshGuestContent() async {
