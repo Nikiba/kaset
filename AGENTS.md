@@ -936,6 +936,16 @@ swift run api-explorer --youtube browse FEwhat_to_watch
 - **SwiftPM resources:** `Package.swift` исключает `Resources/Localizable.xcstrings` из
   target resources и обрабатывает `.lproj` папки; не переноси каталог в `.process` без
   проверки сборки/тестов.
+- **Расширения WebKit:** не удаляй на старте все `WKWebsiteDataTypeServiceWorkerRegistrations` из
+  dataStore — это стирает фоновые service worker расширений (SponsorBlock, uBlock Origin Lite),
+  и они перестают работать (`WKWebExtensionContextErrorDomain Code=7` в логе
+  `com.apple.WebKit:Extensions`). Очистка ограничена записями Google/YouTube
+  (`WebKitManager.shouldRemoveServiceWorkerRegistrations`).
+- **Иконка приложения:** `AppIcon.icon/icon.json` — красный `fill` (`automatic-gradient`
+  `#FF1F57`) и слой `Image Layer Inverted.png` (белый корпус, серые детали, прозрачные
+  «зрачки» показывают красный фон). После правки пересобрать `xcrun actool` (как в
+  `.github/workflows/tests.yml`) и обновить `Assets.car`, `AppIcon.icns`, `AppIcon.icon`
+  в `.build/app/Kaset.app`.
 - **Комментарии/правила:** см. §1/§13; `Scripts/comment_lint.py --base` / `--inventory`.
 
 ---

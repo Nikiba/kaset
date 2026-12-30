@@ -154,4 +154,15 @@ struct WebKitManagerTests {
     func originConstant() {
         #expect(WebKitManager.origin == "https://music.youtube.com")
     }
+
+    @Test("Service worker cleanup targets only Google and YouTube records")
+    func serviceWorkerCleanupScope() {
+        #expect(WebKitManager.shouldRemoveServiceWorkerRegistrations(displayName: "youtube.com"))
+        #expect(WebKitManager.shouldRemoveServiceWorkerRegistrations(displayName: "www.youtube.com"))
+        #expect(WebKitManager.shouldRemoveServiceWorkerRegistrations(displayName: "music.youtube.com"))
+        #expect(WebKitManager.shouldRemoveServiceWorkerRegistrations(displayName: "accounts.google.com"))
+        #expect(!WebKitManager.shouldRemoveServiceWorkerRegistrations(displayName: "EAA7F822-D4F9-44F9-8356-4ACD0960D277"))
+        #expect(!WebKitManager.shouldRemoveServiceWorkerRegistrations(displayName: "webkit-extension"))
+        #expect(!WebKitManager.shouldRemoveServiceWorkerRegistrations(displayName: "example.com"))
+    }
 }

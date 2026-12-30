@@ -48,9 +48,28 @@ final class WebKitManager: NSObject, WebKitManagerProtocol {
         dataStore.httpCookieStore.add(self)
         self.webExtensionController.delegate = self
         if isAppInstance {
-            Task { await dataStore.removeData(ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations], modifiedSince: .distantPast) }
+            Task { await Self.removeYouTubeServiceWorkerRegistrations(from: dataStore) }
             self.cookieJar.startRestore()
             Task { await self.loadExtensions() }
+        }
+    }
+
+    static func shouldRemoveServiceWorkerRegistrations(displayName: String) -> Bool {
+        let name = displayName.lowercased()
+        let hosts = ["youtube.com", "youtu.be", "google.com", "googlevideo.com", "ggpht.com", "googleusercontent.com"]
+        return hosts.contains { host in name == host || name.hasSuffix("." + host) }
+    }
+
+    private static func removeYouTubeServiceWorkerRegistrations(from dataStore: WKWebsiteDataStore) async {
+        let types: Set<String> = [WKWebsiteDataTypeServiceWorkerRegistrations]
+        let records = await dataStore.dataRecords(ofTypes: types)
+        DiagnosticsLogger.webKit.debug("Service worker records: \(records.map(\.displayName).joined(separator: ", "))")
+        let targets = records.filter { self.shouldRemoveServiceWorkerRegistrations(displayName: $0.displayName) }
+        guard !targets.isEmpty else { return }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            dataStore.removeData(ofTypes: types, for: targets) {
+                continuation.resume()
+            }
         }
     }
 
