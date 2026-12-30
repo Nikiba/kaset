@@ -332,7 +332,34 @@ struct YouTubePlayerServiceTests {
         self.sut.enqueue(short)
         self.sut.enqueue(next)
         self.sut.enqueue(next)
-        #expect(self.sut.upNext.map(\.videoId) == ["b"])
+        #expect(self.sut.queue.map(\.videoId) == ["b"])
+        #expect(self.sut.upNext.isEmpty)
+        self.sut.removeFromQueue("b")
+        #expect(self.sut.queue.isEmpty)
+    }
+
+    @Test("The queue survives related updates and plays next on skip or video end")
+    func queuePlaysNext() async {
+        self.playLive("a")
+        self.sut.enqueue(self.video("b"))
+        self.sut.enqueue(self.video("c"))
+        self.sut.setUpNext([self.video("related")])
+        self.sut.playback.update(playbackSample("a"))
+        self.sut.play(video: self.video("a"), startAt: 15)
+        #expect(self.sut.queue.map(\.videoId) == ["b", "c"])
+
+        await self.sut.skipForward()
+        #expect(self.sut.currentVideo?.videoId == "b")
+        #expect(self.sut.queue.map(\.videoId) == ["c"])
+
+        self.sut.playback.update(playbackSample("b"))
+        self.sut.enqueue(self.video("d"))
+        let ended = self.sut.handleVideoEnded(videoId: "b", eventIssuedAt: nil)
+        #expect(ended)
+        #expect(self.sut.currentVideo?.videoId == "c")
+        #expect(self.sut.queue.map(\.videoId) == ["d"])
+        self.sut.clearQueue()
+        #expect(self.sut.queue.isEmpty)
     }
 
     @Test("High-resolution playback reloads periodically to release WebKit buffers")

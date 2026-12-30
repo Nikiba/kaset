@@ -100,7 +100,7 @@ final class YouTubeWatchCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
             playback.update(update)
         case "VIDEO_ENDED" where body["isAd"].bool != true:
             let videoId = body["videoId"].string.flatMap { $0.isEmpty ? nil : $0 }
-            playback.end(videoId: videoId, eventIssuedAt: body["eventIssuedAtMilliseconds"].double)
+            self.playerService.handleVideoEnded(videoId: videoId, eventIssuedAt: body["eventIssuedAtMilliseconds"].double)
         case "SEEK_RESULT":
             guard let videoId = body["videoId"].string, let target = body["target"].double else { return }
             if self.document?.pendingSeek == target {

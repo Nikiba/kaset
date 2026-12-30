@@ -4,7 +4,7 @@ struct YouTubePlayerBar: View {
     private static let fullVideoDetailsWidth: CGFloat = 294
     private static let compactVideoDetailsWidth: CGFloat = 141
     private static let optionButtonSlotWidth: CGFloat = 28 + 6
-    private static let baseHiddenVideoDetailsBreakpoint: CGFloat = 614
+    private static let baseHiddenVideoDetailsBreakpoint: CGFloat = 648
     private static let hiddenDetailsLeadingInset: CGFloat = 16
 
     @Environment(AuthService.self) private var authService

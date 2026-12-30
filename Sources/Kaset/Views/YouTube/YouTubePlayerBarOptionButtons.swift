@@ -8,6 +8,7 @@ struct YouTubePlayerBarOptionButtons: View {
 
     @State private var settings = SettingsManager.shared
     @State private var airPlayAnchor = AirPlayPickerAnchor()
+    @State private var showsQueue = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -16,6 +17,9 @@ struct YouTubePlayerBarOptionButtons: View {
             }
             if self.showsWatchLater {
                 self.watchLaterButton
+            }
+            if self.isVisible(.queue) {
+                self.queueButton
             }
             if self.isVisible(.airPlay) {
                 self.airPlayButton
@@ -88,6 +92,35 @@ struct YouTubePlayerBarOptionButtons: View {
         )
         .symbolEffect(.bounce, value: self.youtubePlayer.options.isInWatchLater)
         .disabled(self.youtubePlayer.currentVideo == nil)
+    }
+
+    private var queueButton: some View {
+        PlayerBarIconButton(
+            action: {
+                HapticService.toggle()
+                self.showsQueue.toggle()
+            },
+            isSelected: self.showsQueue,
+            accessibilityID: "youtubeContent.queueButton",
+            accessibilityLabel: String(localized: "Queue")
+        ) {
+            Image(systemName: "list.bullet")
+                .font(.system(size: 15, weight: .regular))
+                .frame(width: 16, height: 16)
+                .foregroundStyle(self.showsQueue ? .artworkAccent : .artwork(.primary, else: .primary))
+                .overlay(alignment: .topTrailing) {
+                    if !self.youtubePlayer.queue.isEmpty {
+                        Circle()
+                            .fill(.artworkAccent)
+                            .frame(width: 5, height: 5)
+                            .offset(x: 4, y: -3)
+                    }
+                }
+        }
+        .disabled(self.youtubePlayer.currentVideo == nil)
+        .popover(isPresented: self.$showsQueue, arrowEdge: .bottom) {
+            YouTubeQueuePopover()
+        }
     }
 
     private var airPlayButton: some View {

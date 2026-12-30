@@ -22,6 +22,7 @@ final class YouTubePlayerService {
     private(set) var popInRequest: YouTubeVideo?
     private(set) var skipNavigationRequest: YouTubeVideo?
     private(set) var upNext: [YouTubeVideo] = []
+    private(set) var queue: [YouTubeVideo] = []
     var activeInlineVideo: YouTubeVideo?
     var activeInlineVideoId: String? {
         self.activeInlineVideo?.videoId
@@ -212,6 +213,7 @@ final class YouTubePlayerService {
         self.popInRequest = nil
         self.skipNavigationRequest = nil
         self.upNext = []
+        self.queue = []
         self.history = []
         self.pauseInPlaceOnDisappear = false
         self.controller.tearDown()
@@ -322,8 +324,32 @@ final class YouTubePlayerService {
 
     func enqueue(_ video: YouTubeVideo) {
         guard !video.isShort, self.currentVideo?.videoId != video.videoId,
-              !self.upNext.contains(where: { $0.videoId == video.videoId }) else { return }
-        self.upNext.append(video)
+              !self.queue.contains(where: { $0.videoId == video.videoId }) else { return }
+        self.queue.append(video)
+    }
+
+    func removeFromQueue(_ videoId: String) {
+        self.queue.removeAll { $0.videoId == videoId }
+    }
+
+    func clearQueue() {
+        self.queue.removeAll()
+    }
+
+    func playFromQueue(_ video: YouTubeVideo) {
+        guard self.queue.contains(where: { $0.videoId == video.videoId }) else { return }
+        self.beginIntent()
+        self.queue.removeAll { $0.videoId == video.videoId }
+        self.advance(to: video)
+    }
+
+    @discardableResult
+    func handleVideoEnded(videoId: String?, eventIssuedAt: Double?) -> Bool {
+        let ended = self.playback.end(videoId: videoId, eventIssuedAt: eventIssuedAt)
+        if ended, let next = self.queue.first {
+            self.playFromQueue(next)
+        }
+        return ended
     }
 
     func popOutToWindow() {
@@ -426,6 +452,10 @@ extension YouTubePlayerService {
 
     private func performSkipForward() async {
         guard let videoId = self.currentVideo?.videoId else { return }
+        if let queued = self.queue.first {
+            self.playFromQueue(queued)
+            return
+        }
         if let next = self.upNext.first {
             self.advance(to: next)
             return

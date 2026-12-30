@@ -54,6 +54,7 @@ enum YouTubePlayerBarControl: String, PlayerBarCustomizableControl {
     case volume
     case fullView
     case watchLater
+    case queue
     case airPlay
     case captions
     case playbackSpeed
@@ -61,7 +62,7 @@ enum YouTubePlayerBarControl: String, PlayerBarCustomizableControl {
     case pictureInPicture
 
     static let options: [YouTubePlayerBarControl] = [
-        .fullView, .watchLater, .airPlay, .captions, .playbackSpeed, .videoSettings, .pictureInPicture,
+        .fullView, .watchLater, .queue, .airPlay, .captions, .playbackSpeed, .videoSettings, .pictureInPicture,
     ]
 
     var displayName: String {
@@ -73,6 +74,7 @@ enum YouTubePlayerBarControl: String, PlayerBarCustomizableControl {
         case .volume: String(localized: "Volume")
         case .fullView: String(localized: "Full view")
         case .watchLater: String(localized: "Watch Later")
+        case .queue: String(localized: "Queue")
         case .airPlay: String(localized: "AirPlay")
         case .captions: String(localized: "Closed captions")
         case .playbackSpeed: String(localized: "Playback speed")

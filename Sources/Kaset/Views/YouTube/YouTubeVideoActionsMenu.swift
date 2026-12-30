@@ -35,7 +35,11 @@ struct YouTubeVideoActionsContent: View {
     var body: some View {
         if let youtubePlayer {
             Button {
-                youtubePlayer.enqueue(self.video)
+                if youtubePlayer.currentVideo == nil, let youtubeStore {
+                    youtubeStore.navigationPath.append(YouTubeRoute.watch(self.video))
+                } else {
+                    youtubePlayer.enqueue(self.video)
+                }
             } label: {
                 Label(String(localized: "Add to Queue"), systemImage: "text.append")
             }
