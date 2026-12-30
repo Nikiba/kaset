@@ -19,6 +19,7 @@ struct YouTubeVideoActionsMenu: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .fixedSize()
         .help(Text("More"))
         .accessibilityLabel(Text("More"))
         .popover(isPresented: self.$isPresented, arrowEdge: .bottom) {

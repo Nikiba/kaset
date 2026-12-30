@@ -8,39 +8,41 @@ struct VideoCard: View {
         VStack(alignment: .leading, spacing: 8) {
             NavigationLink(value: YouTubeRoute.watch(self.video)) {
                 VideoThumbnailView(video: self.video)
+                    .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.interactiveCard)
             .accessibilityLabel(self.accessibilityText)
 
-            HStack(alignment: .top, spacing: 4) {
-                VStack(alignment: .leading, spacing: 3) {
-                    NavigationLink(value: YouTubeRoute.watch(self.video)) {
-                        Text(self.video.title)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.artworkPrimary)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-
-                    self.channelLine
-
-                    if let metaText = self.metaText {
-                        Text(metaText)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.artworkTertiary)
-                            .lineLimit(1)
-                    }
+            VStack(alignment: .leading, spacing: 3) {
+                NavigationLink(value: YouTubeRoute.watch(self.video)) {
+                    Text(self.video.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.artworkPrimary)
+                        .lineLimit(2, reservesSpace: true)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(.plain)
 
+                self.channelLine
+
+                if let metaText = self.metaText {
+                    Text(metaText)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.artworkTertiary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, 28)
+            .overlay(alignment: .topTrailing) {
                 YouTubeVideoActionsMenu(video: self.video, onFeedback: self.onFeedback)
             }
             .padding(.horizontal, 2)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -122,6 +124,7 @@ struct VideoThumbnailView: View {
                         .foregroundStyle(.artworkTertiary)
                 }
         }
+        .frame(maxWidth: .infinity)
         .aspectRatio(16 / 9, contentMode: .fit)
         .overlay(alignment: .bottom) {
             if let percent = self.video.watchedPercent {
