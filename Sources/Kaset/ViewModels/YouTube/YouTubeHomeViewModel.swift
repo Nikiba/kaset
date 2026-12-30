@@ -264,9 +264,6 @@ final class YouTubeHomeViewModel {
         self.next = bundle.feed.next
         self.seenTokens = Set([bundle.feed.next].compactMap(\.self))
         self.allSections = bundle.shelves
-        if !self.allVideos.isEmpty || !bundle.shelves.isEmpty {
-            self.loadingState = .loaded
-        }
         await self.loadInitialRails(bundle, forceRefresh: forceRefresh)
         guard !Task.isCancelled else { return }
         if self.allVideos.isEmpty, bundle.shelves.isEmpty {

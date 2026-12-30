@@ -46,6 +46,25 @@ struct YouTubeHomeViewModelTests {
         #expect(viewModel.hasMoreVideos)
     }
 
+    @Test("Home stays loading until the initial rails are assembled")
+    func waitsForInitialRails() async {
+        self.client.homeBundle = YouTubeHomeBundle(feed: Page(items: [Self.video("g1")]))
+        self.client.feeds[.history] = Page(items: [Self.video("half", watched: 50)])
+        let viewModel = self.makeViewModel()
+        self.client.gate = { call in
+            if call == "feed(history,false)" {
+                #expect(viewModel.loadingState == .loading)
+                #expect(viewModel.sections.isEmpty)
+            }
+        }
+
+        await viewModel.load()
+
+        #expect(viewModel.loadingState == .loaded)
+        #expect(viewModel.sections.map(\.id) == ["continue-watching"])
+        #expect(viewModel.videos.map(\.videoId) == ["g1"])
+    }
+
     @Test("Paging skips pages without new videos, keeps the cursor, and stops on a cycle")
     func pagingStopsOnStalledAndCyclicCursors() async {
         let existing = Self.video("existing-0")
