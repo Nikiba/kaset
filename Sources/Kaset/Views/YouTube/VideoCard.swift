@@ -2,37 +2,62 @@ import SwiftUI
 
 struct VideoCard: View {
     let video: YouTubeVideo
+    var onFeedback: ((YouTubeFeedbackAction) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VideoThumbnailView(video: self.video)
+            NavigationLink(value: YouTubeRoute.watch(self.video)) {
+                VideoThumbnailView(video: self.video)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.interactiveCard)
+            .accessibilityLabel(self.accessibilityText)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(self.video.title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.artworkPrimary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
+            HStack(alignment: .top, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
+                    NavigationLink(value: YouTubeRoute.watch(self.video)) {
+                        Text(self.video.title)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.artworkPrimary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
 
-                if let channelName = self.video.channelName {
-                    Text(channelName)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.artworkSecondary)
-                        .lineLimit(1)
+                    self.channelLine
+
+                    if let metaText = self.metaText {
+                        Text(metaText)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.artworkTertiary)
+                            .lineLimit(1)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                if let metaText = self.metaText {
-                    Text(metaText)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.artworkTertiary)
-                        .lineLimit(1)
-                }
+                YouTubeVideoActionsMenu(video: self.video, onFeedback: self.onFeedback)
             }
             .padding(.horizontal, 2)
         }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(self.accessibilityText)
+        .contextMenu {
+            YouTubeVideoActionsContent(video: self.video, onFeedback: self.onFeedback)
+        }
+    }
+
+    @ViewBuilder
+    private var channelLine: some View {
+        if let channelName = self.video.channelName {
+            if let channelId = self.video.channelId, !channelId.isEmpty {
+                YouTubeChannelLink(channelId: channelId, name: channelName)
+            } else {
+                Text(channelName)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.artworkSecondary)
+                    .lineLimit(1)
+            }
+        }
     }
 
     private var metaText: String? {
@@ -55,6 +80,27 @@ struct VideoCard: View {
             ))
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+private struct YouTubeChannelLink: View {
+    let channelId: String
+    let name: String
+
+    @State private var isHovering = false
+
+    var body: some View {
+        NavigationLink(value: YouTubeRoute.channel(channelId: self.channelId)) {
+            Text(self.name)
+                .font(.system(size: 11))
+                .foregroundStyle(self.isHovering ? AnyShapeStyle(.artworkPrimary) : AnyShapeStyle(.artworkSecondary))
+                .underline(self.isHovering)
+                .lineLimit(1)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { self.isHovering = $0 }
+        .help(self.name)
     }
 }
 

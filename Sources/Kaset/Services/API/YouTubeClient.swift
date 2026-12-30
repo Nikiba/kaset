@@ -171,6 +171,11 @@ final class YouTubeClient: YouTubeClientProtocol {
         _ = try await self.api.mutate("browse/edit_playlist", body: ["playlistId": "WL", "actions": [action]])
     }
 
+    func addVideoToPlaylist(playlistId: String, videoId: String) async throws {
+        let action: JSON = ["addedVideoId": .string(videoId), "action": "ACTION_ADD_VIDEO"]
+        _ = try await self.api.mutate("browse/edit_playlist", body: ["playlistId": .string(playlistId), "actions": [action]])
+    }
+
     func sendFeedback(token: String) async throws {
         let body: JSON = ["feedbackTokens": [.string(token)], "isFeedbackTokenUnencrypted": false, "shouldMerge": false]
         let response = try await self.api.mutate("feedback", body: body)

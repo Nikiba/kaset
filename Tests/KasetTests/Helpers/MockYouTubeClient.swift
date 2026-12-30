@@ -162,6 +162,10 @@ final class MockYouTubeClient: YouTubeClientProtocol {
         try await self.record("watchLater", "\(saved),\(videoId)", returning: ())
     }
 
+    func addVideoToPlaylist(playlistId: String, videoId: String) async throws {
+        try await self.record("playlistAdd", "\(playlistId),\(videoId)", returning: ())
+    }
+
     func sendFeedback(token: String) async throws {
         try await self.record("feedback", token, returning: ())
     }

@@ -148,13 +148,9 @@ struct YouTubeHomeView: View {
     private var chipGrid: some View {
         LazyVGrid(columns: YouTubeVideoGrid.columns, spacing: 20) {
             ForEach(self.viewModel.chipVideos) { video in
-                NavigationLink(value: YouTubeRoute.watch(video)) {
-                    VideoCard(video: video)
-                }
-                .buttonStyle(.interactiveCard)
-                .youtubeFeedbackContextMenu(for: video) { action in
+                VideoCard(video: video, onFeedback: { action in
                     self.sendFeedback(action, for: video)
-                }
+                })
             }
 
             if self.viewModel.chipNext != nil {
@@ -198,14 +194,10 @@ struct YouTubeHomeView: View {
                 .font(.title2)
                 .fontWeight(.bold)
         } itemContent: { video in
-            NavigationLink(value: YouTubeRoute.watch(video)) {
-                VideoCard(video: video)
-                    .frame(width: 284)
-            }
-            .buttonStyle(.interactiveCard)
-            .youtubeFeedbackContextMenu(for: video) { action in
+            VideoCard(video: video, onFeedback: { action in
                 self.sendFeedback(action, for: video)
-            }
+            })
+            .frame(width: 284)
         }
     }
 
@@ -220,13 +212,9 @@ struct YouTubeHomeView: View {
 
             LazyVGrid(columns: YouTubeVideoGrid.columns, spacing: 20) {
                 ForEach(self.viewModel.videos) { video in
-                    NavigationLink(value: YouTubeRoute.watch(video)) {
-                        VideoCard(video: video)
-                    }
-                    .buttonStyle(.interactiveCard)
-                    .youtubeFeedbackContextMenu(for: video) { action in
+                    VideoCard(video: video, onFeedback: { action in
                         self.sendFeedback(action, for: video)
-                    }
+                    })
                 }
 
                 if let next = self.viewModel.next {

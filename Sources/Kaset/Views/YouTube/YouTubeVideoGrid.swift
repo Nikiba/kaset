@@ -10,10 +10,7 @@ struct YouTubeVideoGrid: View {
     var body: some View {
         LazyVGrid(columns: Self.columns, spacing: 20) {
             ForEach(self.videos) { video in
-                NavigationLink(value: YouTubeRoute.watch(video)) {
-                    VideoCard(video: video)
-                }
-                .buttonStyle(.interactiveCard)
+                VideoCard(video: video)
             }
             if let next, let loadMore {
                 ProgressView()

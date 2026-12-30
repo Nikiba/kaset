@@ -138,6 +138,10 @@ final class MockUITestYouTubeClient: YouTubeClientProtocol {
         try Task.checkCancellation()
     }
 
+    func addVideoToPlaylist(playlistId _: String, videoId _: String) async throws {
+        try Task.checkCancellation()
+    }
+
     func sendFeedback(token _: String) async throws {
         try Task.checkCancellation()
     }

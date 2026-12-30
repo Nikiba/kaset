@@ -1,12 +1,22 @@
 import SwiftUI
 
-extension View {
-    func youtubePlayerBarInset(isHidden: Bool = false) -> some View {
-        self.playerBarSafeArea {
-            if !isHidden {
+private struct YouTubePlayerBarInsetModifier: ViewModifier {
+    let isHidden: Bool
+
+    @Environment(YouTubePlayerService.self) private var youtubePlayer: YouTubePlayerService?
+
+    func body(content: Content) -> some View {
+        content.playerBarSafeArea {
+            if !self.isHidden, self.youtubePlayer?.currentVideo != nil {
                 YouTubePlayerBar(isDetachedWindow: false)
             }
         }
+    }
+}
+
+extension View {
+    func youtubePlayerBarInset(isHidden: Bool = false) -> some View {
+        self.modifier(YouTubePlayerBarInsetModifier(isHidden: isHidden))
     }
 
     func youtubePagePlayerBarInset(keepsBar: Bool = false) -> some View {

@@ -322,6 +322,19 @@ struct YouTubePlayerServiceTests {
         service.stop()
     }
 
+    @Test("Queueing adds each video once and ignores the current video and Shorts")
+    func enqueueVideos() {
+        self.playLive("a")
+        let current = self.video("a")
+        let next = self.video("b")
+        let short = self.video("s", isShort: true)
+        self.sut.enqueue(current)
+        self.sut.enqueue(short)
+        self.sut.enqueue(next)
+        self.sut.enqueue(next)
+        #expect(self.sut.upNext.map(\.videoId) == ["b"])
+    }
+
     @Test("High-resolution playback reloads periodically to release WebKit buffers")
     func qualityMemoryGuard() async throws {
         let controller = MockYouTubeWatchPlaybackController()

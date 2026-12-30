@@ -44,6 +44,33 @@ struct YouTubeParserTests {
         #expect(gaming.videos.first { $0.videoId == "ibY5qR4CYU8" }?.lengthText == "1:26")
     }
 
+    @Test("Localized lockup metadata keeps the view count and publish date by position")
+    func localizedLockupStats() throws {
+        let lockup: JSON = [
+            "lockupViewModel": [
+                "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+                "contentId": "abc",
+                "rendererContext": ["commandContext": ["onTap": ["innertubeCommand": [
+                    "watchEndpoint": ["videoId": "abc"],
+                ]]]],
+                "metadata": ["lockupMetadataViewModel": [
+                    "title": ["content": "Видео"],
+                    "metadata": ["contentMetadataViewModel": ["metadataRows": [
+                        ["metadataParts": [["text": ["content": "Канал"]]]],
+                        ["metadataParts": [
+                            ["text": ["content": "58 тыс. просмотров"]],
+                            ["text": ["content": "4 ч назад"]],
+                        ]],
+                    ]]],
+                ]],
+            ],
+        ]
+        let video = try #require(YouTubeItemParser.video(lockup))
+        #expect(video.channelName == "Канал")
+        #expect(video.viewCountText == "58 тыс. просмотров")
+        #expect(video.publishedText == "4 ч назад")
+    }
+
     @Test("Home bundles parse untapped chips with tokens and non-empty shelves")
     func homeBundle() {
         let chip = { (title: String, token: String?, selected: Bool) -> JSON in

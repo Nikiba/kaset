@@ -320,6 +320,12 @@ final class YouTubePlayerService {
         self.upNext = videos.filter { $0.videoId != self.currentVideo?.videoId && !$0.isShort }
     }
 
+    func enqueue(_ video: YouTubeVideo) {
+        guard !video.isShort, self.currentVideo?.videoId != video.videoId,
+              !self.upNext.contains(where: { $0.videoId == video.videoId }) else { return }
+        self.upNext.append(video)
+    }
+
     func popOutToWindow() {
         guard self.currentVideo != nil else { return }
         self.surfaceLocation = .floating

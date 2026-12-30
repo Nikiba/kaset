@@ -28,6 +28,7 @@ protocol YouTubeClientProtocol: Sendable {
     func rateVideo(videoId: String, rating: YouTubeRating) async throws
     func setSubscribed(_ subscribed: Bool, channelId: String) async throws
     func setWatchLater(_ saved: Bool, videoId: String) async throws
+    func addVideoToPlaylist(playlistId: String, videoId: String) async throws
     func sendFeedback(token: String) async throws
     func getSearchHistory() async throws -> [String]
     func removeSearchHistoryEntry(query: String) async throws
