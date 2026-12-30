@@ -4,6 +4,7 @@ struct PlayerBarProgressLane: View {
     @Binding var scrub: SeekScrub
     let progress: TimeInterval
     let duration: TimeInterval
+    var bufferedEnd: TimeInterval = 0
     let identity: String
     var markers: [PlayerBarProgressMarker] = []
     var segments: [PlayerBarProgressSegment] = []
@@ -87,6 +88,11 @@ struct PlayerBarProgressLane: View {
         self.scrub.fraction(progress: self.progress, duration: self.duration)
     }
 
+    private var bufferedFraction: Double {
+        guard self.duration.isFinite, self.duration > 0, self.bufferedEnd.isFinite else { return 0 }
+        return min(max(self.bufferedEnd / self.duration, 0), 1)
+    }
+
     private var elapsedText: String {
         self.scrub.time(progress: self.progress, duration: self.duration).playbackClock
     }
@@ -135,6 +141,7 @@ struct PlayerBarProgressLane: View {
             PlayerBarProgressTrack(
                 width: width,
                 fraction: self.fraction,
+                bufferedFraction: self.bufferedFraction,
                 segments: self.segments,
                 prominentSegmentID: self.hoveredSegment?.id,
                 isActive: isActive && !self.isLoading,

@@ -16,6 +16,7 @@ struct YouTubePlayerBarTimelineLane: View {
             scrub: self.$scrub,
             progress: self.youtubePlayer.progress,
             duration: self.youtubePlayer.duration,
+            bufferedEnd: self.youtubePlayer.bufferedEnd,
             identity: self.youtubePlayer.currentVideo?.videoId ?? "none",
             markers: self.markers,
             segments: self.segments,

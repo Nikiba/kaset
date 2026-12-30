@@ -18,5 +18,12 @@ protocol YouTubeWatchPlaybackControlling: AnyObject {
     func setQualityLevel(_ level: String)
     func setAudioTrack(id: String)
     func storyboardSpec(expectedVideoId: String?) async -> String?
+    func recycleForMemoryRecovery(videoId: String, resumeAt seconds: Double?)
     func tearDown()
+}
+
+extension YouTubeWatchPlaybackControlling {
+    func recycleForMemoryRecovery(videoId: String, resumeAt seconds: Double?) {
+        self.load(videoId: videoId, resumeAt: seconds)
+    }
 }

@@ -6,6 +6,7 @@ final class MockYouTubeWatchPlaybackController: YouTubeWatchPlaybackControlling 
     private(set) var log: [String] = []
     private(set) var cookieFreeStores: [Bool] = []
     private(set) var loads: [(videoId: String, resumeAt: Double?)] = []
+    private(set) var recycles: [(videoId: String, resumeAt: Double?)] = []
     private(set) var volumes: [Double] = []
     private(set) var playbackRates: [Double] = []
     private(set) var selections: [String] = []
@@ -31,6 +32,12 @@ final class MockYouTubeWatchPlaybackController: YouTubeWatchPlaybackControlling 
     func load(videoId: String, resumeAt seconds: Double?) {
         self.log.append("load")
         self.loads.append((videoId, seconds))
+    }
+
+    func recycleForMemoryRecovery(videoId: String, resumeAt seconds: Double?) {
+        self.log.append("recycle")
+        self.recycles.append((videoId, seconds))
+        self.load(videoId: videoId, resumeAt: seconds)
     }
 
     func cancelPendingLoad() -> Bool {

@@ -83,7 +83,7 @@ final class YouTubePlayerService {
         qualityRecoveryInitialDelay: Duration = .milliseconds(1200),
         qualityRecoveryReloadDelay: Duration = .milliseconds(2500),
         qualityGuardTick: Duration = .seconds(15),
-        qualityGuardIntervals: [String: Duration] = ["hd1080": .seconds(480), "hd1440": .seconds(240), "hd2160": .seconds(120)]
+        qualityGuardIntervals: [String: Duration] = ["hd1080": .seconds(300), "hd1440": .seconds(120), "hd2160": .seconds(60)]
     ) {
         let controller = playbackController ?? YouTubeWatchWebView.shared
         self.controller = controller
@@ -123,6 +123,10 @@ final class YouTubePlayerService {
 
     var duration: Double {
         self.playback.duration
+    }
+
+    var bufferedEnd: Double {
+        self.playback.bufferedEnd
     }
 
     var isShowingAd: Bool {
@@ -294,23 +298,35 @@ final class YouTubePlayerService {
     }
 
     private func scheduleQualityGuard() {
-        self.qualityGuardTask?.cancel()
-        self.qualityGuardTask = nil
-        let level = self.options.preferredQuality ?? self.options.media.currentQuality
-        guard let level, let limit = self.qualityGuardIntervals[level] else { return }
+        guard self.qualityGuardTask == nil else { return }
         self.qualityGuardTask = Task { [weak self] in
             var played: Duration = .zero
+            var activeLevel: String?
+            var activeVideo: String?
             while !Task.isCancelled {
                 guard let self else { return }
                 let tick = self.qualityGuardTick
                 try? await Task.sleep(for: tick)
                 guard !Task.isCancelled else { return }
-                guard self.playback.video != nil, self.playback.isPlaying, !self.playback.isShowingAd,
+                guard let videoId = self.playback.video?.videoId else {
+                    activeLevel = nil
+                    activeVideo = nil
+                    played = .zero
+                    continue
+                }
+                let level = self.options.preferredQuality ?? self.options.media.currentQuality
+                if level != activeLevel || videoId != activeVideo {
+                    activeLevel = level
+                    activeVideo = videoId
+                    played = .zero
+                }
+                guard let level, let limit = self.qualityGuardIntervals[level] else { continue }
+                guard self.playback.isPlaying, !self.playback.isShowingAd,
                       !Self.isExplicitlyPaused(self.playback.intent) else { continue }
                 played += tick
                 guard played >= limit else { continue }
                 played = .zero
-                self.logger.info("YouTubePlayer: high-resolution memory guard reload")
+                self.logger.info("YouTubePlayer: high-resolution memory guard recycling WebView (\(level))")
                 self.playback.reloadForQualityChange(resumeAt: self.playback.progress)
             }
         }

@@ -392,8 +392,19 @@ struct YouTubePlayerServiceTests {
         service.selectQuality("hd1440")
         try await waitUntil { controller.loads.count >= 2 }
         #expect(controller.loads.last?.resumeAt == 42)
+        #expect(controller.recycles.count == 1)
         #expect(service.options.preferredQuality == "hd1440")
         service.stop()
+    }
+
+    @Test("Playback updates expose the buffered end for the progress bar")
+    func bufferedEndExposure() {
+        self.playLive("a")
+        self.sut.playback.update(playbackSample("a", configure: { $0.bufferedEnd = 90 }))
+        #expect(self.sut.bufferedEnd == 90)
+        #expect(YouTubePlaybackUpdate(json: ["bufferedEnd": .number(42.5)]).bufferedEnd == 42.5)
+        self.sut.stop()
+        #expect(self.sut.bufferedEnd == 0)
     }
 
     @Test("Storyboards are fetched once per video")

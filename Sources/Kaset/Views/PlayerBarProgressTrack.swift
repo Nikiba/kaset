@@ -3,6 +3,7 @@ import SwiftUI
 struct PlayerBarProgressTrack: View {
     let width: CGFloat
     let fraction: Double
+    var bufferedFraction: Double = 0
     let segments: [PlayerBarProgressSegment]
     let prominentSegmentID: String?
     let isActive: Bool
@@ -16,6 +17,14 @@ struct PlayerBarProgressTrack: View {
             if self.segments.isEmpty {
                 Capsule().fill(self.trackColor)
                     .frame(height: PlayerBarProgressLane.trackThickness)
+                if self.bufferedFraction > self.fraction {
+                    let start = self.width * CGFloat(min(max(self.fraction, 0), 1))
+                    let end = self.width * CGFloat(min(max(self.bufferedFraction, 0), 1))
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(self.bufferColor)
+                        .frame(width: max(0, end - start), height: PlayerBarProgressLane.trackThickness)
+                        .offset(x: start)
+                }
                 UnevenRoundedRectangle(topLeadingRadius: 999, bottomLeadingRadius: 999)
                     .fill(self.fillColor)
                     .frame(width: self.width * CGFloat(self.fraction), height: PlayerBarProgressLane.trackThickness)
@@ -41,12 +50,23 @@ struct PlayerBarProgressTrack: View {
     private func segmentView(_ segment: PlayerBarProgressSegment) -> some View {
         let frame = segment.frame(trackWidth: self.width, gap: PlayerBarProgressLane.segmentGap)
         let segmentWidth = frame.upperBound - frame.lowerBound
+        let span = max(segment.end - segment.start, 0.0001)
+        let bufferedStart = max(segment.start, self.fraction)
+        let bufferedEnd = min(segment.end, self.bufferedFraction)
+        let bufferedLeft = max(0, min(1, (bufferedStart - segment.start) / span))
+        let bufferedRight = max(0, min(1, (bufferedEnd - segment.start) / span))
         let isProminent = segment.id == self.currentSegmentID || segment.id == self.prominentSegmentID
         let prominentColor: Color = self.colorScheme == .dark ? .white.opacity(0.34) : .black.opacity(0.30)
         return ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .fill(isProminent ? prominentColor : self.trackColor)
                 .frame(width: segmentWidth)
+            if bufferedRight > bufferedLeft {
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(self.bufferColor)
+                    .frame(width: segmentWidth * (bufferedRight - bufferedLeft))
+                    .offset(x: segmentWidth * bufferedLeft)
+            }
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .fill(self.fillColor)
                 .frame(width: segmentWidth * segment.playedFraction(at: self.fraction))
@@ -63,6 +83,10 @@ struct PlayerBarProgressTrack: View {
             return theme.accent.color.opacity(opacity)
         }
         return self.colorScheme == .dark ? .white.opacity(opacity) : .black.opacity(opacity)
+    }
+
+    private var bufferColor: Color {
+        self.colorScheme == .dark ? .white.opacity(0.30) : .black.opacity(0.24)
     }
 
     private var fillColor: Color {

@@ -6,7 +6,7 @@ enum YouTubeWatchObserverScript {
         'use strict';
         const bridge = window.webkit.messageHandlers.youtubePlayer;
         const REARM_EVENTS = ['play', 'playing', 'seeked', 'loadedmetadata', 'canplay'];
-        const EVENTS = REARM_EVENTS.concat(['pause', 'durationchange', 'waiting', 'error', 'timeupdate']);
+        const EVENTS = REARM_EVENTS.concat(['pause', 'durationchange', 'waiting', 'error', 'timeupdate', 'progress']);
         let lastUpdate = 0;
         let trailing = null;
         let attachTimer = null;
@@ -46,6 +46,21 @@ enum YouTubeWatchObserverScript {
                 video.__kasetBoundVideoId = videoId;
             }
         }
+        function bufferedEnd(video) {
+            try {
+                const ranges = video.buffered;
+                if (!ranges || !ranges.length) { return 0; }
+                const current = video.currentTime || 0;
+                let end = 0;
+                for (let i = 0; i < ranges.length; i += 1) {
+                    const rangeEnd = ranges.end(i);
+                    if (rangeEnd >= current - 0.5) { end = Math.max(end, rangeEnd); }
+                }
+                return end;
+            } catch (e) {
+                return 0;
+            }
+        }
         function sendUpdate(force) {
             const video = videoEl();
             if (!video) { return; }
@@ -67,6 +82,7 @@ enum YouTubeWatchObserverScript {
                 isPlaying: !video.paused && !video.ended,
                 progress: video.currentTime || 0,
                 duration: video.duration && isFinite(video.duration) ? video.duration : 0,
+                bufferedEnd: bufferedEnd(video),
                 hasReadyMedia: ready,
                 hasMediaError: !!video.error,
                 videoId: currentVideoId(),

@@ -8,6 +8,7 @@ final class YouTubeWatchWebView {
     private(set) var webView: WKWebView?
     private(set) var coordinator: YouTubeWatchCoordinator?
     private weak var webKitManager: WebKitManager?
+    private weak var playerService: YouTubePlayerService?
     private weak var container: NSView?
     private var isCookieFree = false
     private let logger = DiagnosticsLogger.player
@@ -46,6 +47,7 @@ final class YouTubeWatchWebView {
         webKitManager.registerExtensionHostWebView(webView, role: .youtubeWatch)
         self.isCookieFree = usesCookieFreeDataStore
         self.webKitManager = webKitManager
+        self.playerService = playerService
         self.coordinator = coordinator
         self.webView = webView
         if let previousContainer {
@@ -97,6 +99,26 @@ extension YouTubeWatchWebView: YouTubeWatchPlaybackControlling {
             return
         }
         coordinator.load(videoId: videoId, resumeAt: seconds, in: webView)
+    }
+
+    func recycleForMemoryRecovery(videoId: String, resumeAt seconds: Double?) {
+        guard let webKitManager, let playerService else {
+            self.load(videoId: videoId, resumeAt: seconds)
+            return
+        }
+        let previousContainer = self.container
+        let cookieFree = self.isCookieFree
+        self.logger.info("Recycling YouTube watch WebView to release memory")
+        self.tearDown()
+        _ = self.getWebView(
+            webKitManager: webKitManager,
+            playerService: playerService,
+            usesCookieFreeDataStore: cookieFree
+        )
+        if let previousContainer {
+            self.ensureInHierarchy(container: previousContainer)
+        }
+        self.load(videoId: videoId, resumeAt: seconds)
     }
 
     func cancelPendingLoad() -> Bool {

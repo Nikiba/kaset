@@ -22,6 +22,7 @@ final class YouTubeVideoPlayback {
     private(set) var isPlaying = false
     private(set) var progress: Double = 0
     private(set) var duration: Double = 0
+    private(set) var bufferedEnd: Double = 0
     private(set) var isShowingAd = false
     private(set) var isLive = false
     private(set) var watchActivity: UUID?
@@ -212,14 +213,21 @@ final class YouTubeVideoPlayback {
     }
 
     func reloadForQualityChange(resumeAt: Double? = nil) {
-        guard self.video != nil else { return }
+        guard let videoId = self.video?.videoId else { return }
         if let resumeAt, resumeAt.isFinite {
             let target = self.duration > 0 ? min(max(resumeAt, 0), self.duration) : max(resumeAt, 0)
             self.pendingSeek = .position(target)
             self.contentProgress = target
             self.progress = target
         }
-        self.reload()
+        self.willStart?()
+        self.options.invalidateMedia()
+        self.controller.recycleForMemoryRecovery(videoId: videoId, resumeAt: self.resumePoint)
+        if case .end = self.pendingSeek {
+            self.pendingSeek = nil
+        }
+        self.isPlaying = false
+        self.setPhase(.loading)
     }
 
     private func reload() {
@@ -239,6 +247,7 @@ final class YouTubeVideoPlayback {
         self.onVideoChange?()
         self.progress = 0
         self.duration = 0
+        self.bufferedEnd = 0
         self.isLive = false
         self.pendingSeek = nil
         self.contentProgress = 0
@@ -304,6 +313,7 @@ extension YouTubeVideoPlayback {
         self.isPlaying = isPlaying
         self.progress = update.progress
         self.duration = update.duration
+        self.bufferedEnd = update.bufferedEnd
         self.isShowingAd = update.isAd
         if update.isReadyContent(of: update.videoId) {
             self.isLive = update.isLive || self.video?.isLive == true

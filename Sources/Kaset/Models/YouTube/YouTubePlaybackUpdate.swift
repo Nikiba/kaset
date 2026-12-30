@@ -4,6 +4,7 @@ struct YouTubePlaybackUpdate: Equatable {
     var isPlaying = false
     var progress: Double = 0
     var duration: Double = 0
+    var bufferedEnd: Double = 0
     var hasReadyMedia = false
     var hasMediaError = false
     var videoId: String?
@@ -23,6 +24,7 @@ extension YouTubePlaybackUpdate {
         self.isPlaying = json["isPlaying"].bool ?? false
         self.progress = json["progress"].double.flatMap { $0.isFinite ? $0 : nil } ?? 0
         self.duration = json["duration"].double.flatMap { $0.isFinite ? $0 : nil } ?? 0
+        self.bufferedEnd = json["bufferedEnd"].double.flatMap { $0.isFinite ? $0 : nil } ?? 0
         self.hasReadyMedia = json["hasReadyMedia"].bool ?? false
         self.hasMediaError = json["hasMediaError"].bool ?? false
         self.videoId = nonEmpty("videoId")
