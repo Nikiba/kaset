@@ -58,20 +58,7 @@ enum YouTubeFeedParser {
     }
 
     static func channel(_ json: JSON, channelId: String) -> YouTubeChannelDetail? {
-        let metadata = json["metadata"]["channelMetadataRenderer"]
-        guard let name = metadata["title"].string else { return nil }
-        let handle = metadata["vanityChannelUrl"].string?.split(separator: "/").last.flatMap { $0.hasPrefix("@") ? String($0) : nil }
-        let channel = YouTubeChannel(
-            channelId: metadata["externalId"].string ?? channelId,
-            name: name,
-            handle: handle,
-            subscriberCountText: YouTubeItemParser.firstString(in: json["header"], keys: ["content", "simpleText", "text"]) {
-                $0.localizedCaseInsensitiveContains("subscriber")
-            },
-            descriptionSnippet: metadata["description"].string,
-            thumbnailURL: YouTubeItemParser.thumbnail(metadata["avatar"])
-        )
-        return YouTubeChannelDetail(channel: channel, videos: self.collect(json["contents"]).page.items)
+        YouTubeChannelParser.detail(json, channelId: channelId)
     }
 
     static func playlist(_ json: JSON, playlistId: String) -> YouTubePlaylistDetail {

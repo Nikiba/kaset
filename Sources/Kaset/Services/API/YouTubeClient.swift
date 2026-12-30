@@ -141,6 +141,24 @@ final class YouTubeClient: YouTubeClientProtocol {
         return detail
     }
 
+    func getChannelTab(channelId: String, params: String) async throws -> YouTubeChannelTabContent {
+        let json = try await self.api.json(
+            "browse",
+            body: ["browseId": .string(channelId), "params": .string(params)],
+            ttl: APICache.TTL.home
+        )
+        return await Task.detached(priority: .userInitiated) { YouTubeChannelParser.tabContent(json) }.value
+    }
+
+    func getChannelTabContinuation(continuation: String) async throws -> YouTubeChannelTabContent {
+        let json = try await self.api.json(
+            "browse",
+            body: ["continuation": .string(continuation)],
+            ttl: APICache.TTL.home
+        )
+        return await Task.detached(priority: .userInitiated) { YouTubeChannelParser.tabContinuation(json) }.value
+    }
+
     func getPlaylist(playlistId: String) async throws -> YouTubePlaylistDetail {
         let id = playlistId.hasPrefix("VL") ? String(playlistId.dropFirst(2)) : playlistId
         let json = try await self.api.json("browse", body: ["browseId": .string("VL\(id)")], ttl: APICache.TTL.playlist)

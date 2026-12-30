@@ -20,6 +20,8 @@ final class MockYouTubeClient: YouTubeClientProtocol {
     var askConversation: YouTubeAskConversation?
     var commentsPages: [String: YouTubeCommentsPage] = [:]
     var channelDetail: YouTubeChannelDetail?
+    var channelTabContent: YouTubeChannelTabContent?
+    var channelTabContinuationContent: YouTubeChannelTabContent?
     var playlistDetail: YouTubePlaylistDetail?
     var subscribedChannels: [YouTubeChannel] = []
     var userPlaylists: [YouTubePlaylist] = []
@@ -132,6 +134,20 @@ final class MockYouTubeClient: YouTubeClientProtocol {
         try await self.record(
             "channel", channelId,
             returning: self.channelDetail ?? YouTubeChannelDetail(channel: YouTubeChannel(channelId: channelId, name: "Channel"), videos: [])
+        )
+    }
+
+    func getChannelTab(channelId: String, params: String) async throws -> YouTubeChannelTabContent {
+        try await self.record(
+            "channelTab", "\(channelId),\(params)",
+            returning: self.channelTabContent ?? YouTubeChannelTabContent()
+        )
+    }
+
+    func getChannelTabContinuation(continuation: String) async throws -> YouTubeChannelTabContent {
+        try await self.record(
+            "channelTabContinuation", continuation,
+            returning: self.channelTabContinuationContent ?? YouTubeChannelTabContent()
         )
     }
 

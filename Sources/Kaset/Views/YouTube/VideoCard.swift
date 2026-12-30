@@ -50,7 +50,7 @@ struct VideoCard: View {
     private var channelLine: some View {
         if let channelName = self.video.channelName {
             if let channelId = self.video.channelId, !channelId.isEmpty {
-                YouTubeChannelLink(channelId: channelId, name: channelName)
+                VideoCardChannelLink(channelId: channelId, name: channelName)
             } else {
                 Text(channelName)
                     .font(.system(size: 11))
@@ -83,7 +83,7 @@ struct VideoCard: View {
     }
 }
 
-private struct YouTubeChannelLink: View {
+private struct VideoCardChannelLink: View {
     let channelId: String
     let name: String
 

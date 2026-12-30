@@ -22,6 +22,8 @@ protocol YouTubeClientProtocol: Sendable {
     func postCommentReply(text: String, createReplyParams: String) async throws
     func performCommentAction(_ action: String) async throws
     func getChannel(channelId: String) async throws -> YouTubeChannelDetail
+    func getChannelTab(channelId: String, params: String) async throws -> YouTubeChannelTabContent
+    func getChannelTabContinuation(continuation: String) async throws -> YouTubeChannelTabContent
     func getPlaylist(playlistId: String) async throws -> YouTubePlaylistDetail
     func getSubscribedChannels() async throws -> [YouTubeChannel]
     func getUserPlaylists() async throws -> [YouTubePlaylist]

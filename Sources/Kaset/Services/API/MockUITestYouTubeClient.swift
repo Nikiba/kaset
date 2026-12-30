@@ -113,6 +113,16 @@ final class MockUITestYouTubeClient: YouTubeClientProtocol {
         return YouTubeChannelDetail(channel: channel, videos: Self.videos)
     }
 
+    func getChannelTab(channelId _: String, params _: String) async throws -> YouTubeChannelTabContent {
+        try Task.checkCancellation()
+        return YouTubeChannelTabContent(videos: Self.videos)
+    }
+
+    func getChannelTabContinuation(continuation _: String) async throws -> YouTubeChannelTabContent {
+        try Task.checkCancellation()
+        return YouTubeChannelTabContent()
+    }
+
     func getPlaylist(playlistId: String) async throws -> YouTubePlaylistDetail {
         let playlist = YouTubePlaylist(playlistId: playlistId, title: "Mock Playlist", channelName: Self.channel.name, videoCountText: "3 videos")
         return YouTubePlaylistDetail(playlist: playlist, videos: Self.videos)

@@ -202,7 +202,48 @@ struct YouTubeParserTests {
         #expect(channel.channel.name == "Google for Developers")
         #expect(channel.channel.thumbnailURL != nil)
         #expect(channel.channel.descriptionSnippet?.isEmpty == false)
+        #expect(channel.channel.subscriberCountText != nil)
+        #expect(channel.videoCountText != nil)
+        #expect(channel.bannerURL != nil)
+        #expect(channel.tabs.count == 4)
+        #expect(channel.tabs.map(\.kind).prefix(2) == [.home, .videos])
+        #expect(channel.tabs.allSatisfy { $0.params?.isEmpty == false })
         #expect(!channel.videos.isEmpty)
+        let tabContent = YouTubeChannelParser.tabContent(try Self.fixture("youtube_channel"))
+        #expect(!tabContent.videos.isEmpty)
+
+        let continuationJSON: JSON = [
+            "onResponseReceivedActions": [[
+                "appendContinuationItemsAction": ["continuationItems": [
+                    ["richItemRenderer": ["content": ["lockupViewModel": [
+                        "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+                        "contentId": "next-video",
+                        "rendererContext": ["commandContext": ["onTap": ["innertubeCommand": [
+                            "watchEndpoint": ["videoId": "next-video"],
+                        ]]]],
+                        "metadata": ["lockupMetadataViewModel": ["title": ["content": "Next"]]],
+                    ]]]],
+                    ["continuationItemRenderer": ["continuationEndpoint": ["continuationCommand": [
+                        "token": "page-2",
+                    ]]],
+                ]]],
+            ]],
+        ]
+        let page = YouTubeChannelParser.tabContinuation(continuationJSON)
+        #expect(page.videos.map(\.videoId) == ["next-video"])
+        #expect(page.continuation == "page-2")
+
+        let postJSON: JSON = ["backstagePostRenderer": [
+            "postId": "post-1",
+            "authorText": ["runs": [["text": "Канал"]]],
+            "contentText": ["runs": [["text": "Текст записи"]]],
+            "publishedText": ["runs": [["text": "1 день назад"]]],
+            "voteCount": ["simpleText": "10"],
+        ]]
+        let posts = YouTubeChannelParser.tabContent(postJSON).posts
+        #expect(posts.count == 1)
+        #expect(posts.first?.text == "Текст записи")
+        #expect(posts.first?.likesText == "10")
 
         let playlist = try YouTubeFeedParser.playlist(Self.fixture("youtube_playlist"), playlistId: "PLsyeobzWxl7poL9JTVyndKe62ieoN-MZ3")
         #expect(playlist.playlist.title == "Python for Beginners (Full Course) | Programming Tutorial")
