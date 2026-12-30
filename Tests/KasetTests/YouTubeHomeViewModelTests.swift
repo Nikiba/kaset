@@ -79,6 +79,61 @@ struct YouTubeHomeViewModelTests {
         #expect(!viewModel.hasMoreVideos)
     }
 
+    @Test("Home chips load category videos, page through them, and return to All")
+    func chipsAndCategoryPaging() async throws {
+        let chips = (0 ..< 2).map { YouTubeHomeChip(title: "Topic \($0)", continuation: "tok-\($0)") }
+        self.client.homeBundle = YouTubeHomeBundle(feed: Page(items: [Self.video("g1")]), chips: chips)
+        self.client.topicPages["tok-0"] = Page(items: [Self.video("c0")], next: "next-0")
+        self.client.topicPages["tok-1"] = Page(items: [Self.video("t1")])
+        self.client.continuations["next-0"] = Page(items: [Self.video("c0"), Self.video("c1")], next: "next-1")
+        let viewModel = self.makeViewModel()
+
+        await viewModel.load()
+        #expect(viewModel.chips.map(\.title) == ["Topic 0", "Topic 1"])
+        #expect(viewModel.selectedChipTitle == nil)
+
+        await viewModel.selectChip("Topic 0")
+        #expect(viewModel.selectedChipTitle == "Topic 0")
+        #expect(viewModel.chipLoadingState == .loaded)
+        #expect(viewModel.chipVideos.map(\.videoId) == ["c0"])
+        #expect(viewModel.chipNext == "next-0")
+
+        await viewModel.loadMoreChipVideos()
+        #expect(viewModel.chipVideos.map(\.videoId) == ["c0", "c1"])
+        #expect(viewModel.chipNext == "next-1")
+
+        await viewModel.selectChip(nil)
+        #expect(viewModel.selectedChipTitle == nil)
+        #expect(viewModel.chipVideos.isEmpty)
+        #expect(viewModel.chipLoadingState == .idle)
+
+        await viewModel.selectChip("Topic 0")
+        #expect(viewModel.chipVideos.map(\.videoId) == ["c0", "c1"])
+    }
+
+    @Test("A failed category load shows an error and retry reloads it")
+    func chipFailureAndRetry() async {
+        self.client.homeBundle = YouTubeHomeBundle(
+            feed: Page(items: [Self.video("g1")]),
+            chips: [YouTubeHomeChip(title: "Topic 0", continuation: "tok-0")]
+        )
+        self.client.errors["topic(tok-0,false)"] = URLError(.timedOut)
+        let viewModel = self.makeViewModel()
+        await viewModel.load()
+
+        await viewModel.selectChip("Topic 0")
+        guard case .error = viewModel.chipLoadingState else {
+            Issue.record("Expected chip error state, got \(viewModel.chipLoadingState)")
+            return
+        }
+
+        self.client.errors.removeValue(forKey: "topic(tok-0,false)")
+        self.client.topicPages["tok-0"] = Page(items: [Self.video("c0")])
+        await viewModel.selectChip("Topic 0", forceRefresh: true)
+        #expect(viewModel.chipLoadingState == .loaded)
+        #expect(viewModel.chipVideos.map(\.videoId) == ["c0"])
+    }
+
     @Test("A load failure surfaces an error state")
     func loadFailure() async {
         self.client.errors["home"] = URLError(.notConnectedToInternet)

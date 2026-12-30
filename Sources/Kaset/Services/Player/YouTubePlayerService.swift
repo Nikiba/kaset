@@ -65,8 +65,11 @@ final class YouTubePlayerService {
     @ObservationIgnored private var pauseInPlaceOnDisappear = false
     @ObservationIgnored private var lookup: PendingSkip?
     @ObservationIgnored private var qualityRecoveryTask: Task<Void, Never>?
+    @ObservationIgnored private var qualityGuardTask: Task<Void, Never>?
     @ObservationIgnored private let qualityRecoveryInitialDelay: Duration
     @ObservationIgnored private let qualityRecoveryReloadDelay: Duration
+    @ObservationIgnored private let qualityGuardTick: Duration
+    @ObservationIgnored private let qualityGuardIntervals: [String: Duration]
     @ObservationIgnored private let controller: any YouTubeWatchPlaybackControlling
     @ObservationIgnored private let shouldPopOutOnNavigateAway: @MainActor () -> Bool
     @ObservationIgnored private let logger = DiagnosticsLogger.player
@@ -77,12 +80,16 @@ final class YouTubePlayerService {
         shouldPopOutOnNavigateAway: @escaping @MainActor () -> Bool = { SettingsManager.shared.popOutVideoOnNavigateAway },
         playbackLoadingTimeout: Duration = .seconds(15),
         qualityRecoveryInitialDelay: Duration = .milliseconds(1200),
-        qualityRecoveryReloadDelay: Duration = .milliseconds(2500)
+        qualityRecoveryReloadDelay: Duration = .milliseconds(2500),
+        qualityGuardTick: Duration = .seconds(15),
+        qualityGuardIntervals: [String: Duration] = ["hd1080": .seconds(480), "hd1440": .seconds(240), "hd2160": .seconds(120)]
     ) {
         let controller = playbackController ?? YouTubeWatchWebView.shared
         self.controller = controller
         self.qualityRecoveryInitialDelay = qualityRecoveryInitialDelay
         self.qualityRecoveryReloadDelay = qualityRecoveryReloadDelay
+        self.qualityGuardTick = qualityGuardTick
+        self.qualityGuardIntervals = qualityGuardIntervals
         self.options = YouTubeVideoOptions(controller: controller)
         self.playback = YouTubeVideoPlayback(controller: controller, options: self.options, loadingTimeout: playbackLoadingTimeout)
         self.shouldPopOutOnNavigateAway = shouldPopOutOnNavigateAway
@@ -150,6 +157,7 @@ final class YouTubePlayerService {
         self.surfaceLocation = .inline
         guard !reusesDocument else {
             self.playback.resume(issuedAt: YouTubeIntentClock.nowMilliseconds)
+            self.scheduleQualityGuard()
             return
         }
         self.usesCookieFreeDataStore = usesCookieFreeDataStore
@@ -158,6 +166,7 @@ final class YouTubePlayerService {
             self.remember(current)
         }
         self.playback.start(video, at: startAt)
+        self.scheduleQualityGuard()
     }
 
     func reloadCurrentVideoForAuthDataStoreChange(usesCookieFreeDataStore: Bool, preservingIntent: Bool = false) {
@@ -176,11 +185,13 @@ final class YouTubePlayerService {
     func playPause() {
         self.beginIntent()
         self.playback.toggle(issuedAt: YouTubeIntentClock.nowMilliseconds)
+        self.scheduleQualityGuard()
     }
 
     func resume() {
         self.beginIntent()
         self.playback.resume(issuedAt: YouTubeIntentClock.nowMilliseconds)
+        self.scheduleQualityGuard()
     }
 
     func pause() {
@@ -192,6 +203,8 @@ final class YouTubePlayerService {
     func stop() {
         self.beginIntent()
         self.qualityRecoveryTask?.cancel()
+        self.qualityGuardTask?.cancel()
+        self.qualityGuardTask = nil
         self.logger.info("YouTubePlayer: stop")
         self.playback.clear()
         self.surfaceLocation = .none
@@ -244,6 +257,7 @@ final class YouTubePlayerService {
             && !self.playback.isShowingAd
         let progressBefore = self.playback.progress
         self.options.selectQuality(level)
+        self.scheduleQualityGuard()
         self.qualityRecoveryTask?.cancel()
         guard wasActive else { return }
         self.qualityRecoveryTask = Task { [weak self] in
@@ -268,6 +282,29 @@ final class YouTubePlayerService {
     private static func isExplicitlyPaused(_ intent: YouTubePlaybackIntent) -> Bool {
         if case .pause(explicit: true) = intent { return true }
         return false
+    }
+
+    private func scheduleQualityGuard() {
+        self.qualityGuardTask?.cancel()
+        self.qualityGuardTask = nil
+        let level = self.options.preferredQuality ?? self.options.media.currentQuality
+        guard let level, let limit = self.qualityGuardIntervals[level] else { return }
+        self.qualityGuardTask = Task { [weak self] in
+            var played: Duration = .zero
+            while !Task.isCancelled {
+                guard let self else { return }
+                let tick = self.qualityGuardTick
+                try? await Task.sleep(for: tick)
+                guard !Task.isCancelled else { return }
+                guard self.playback.video != nil, self.playback.isPlaying, !self.playback.isShowingAd,
+                      !Self.isExplicitlyPaused(self.playback.intent) else { continue }
+                played += tick
+                guard played >= limit else { continue }
+                played = .zero
+                self.logger.info("YouTubePlayer: high-resolution memory guard reload")
+                self.playback.reloadForQualityChange(resumeAt: self.playback.progress)
+            }
+        }
     }
 
     func selectAudioTrack(id: String) {

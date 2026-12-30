@@ -322,6 +322,24 @@ struct YouTubePlayerServiceTests {
         service.stop()
     }
 
+    @Test("High-resolution playback reloads periodically to release WebKit buffers")
+    func qualityMemoryGuard() async throws {
+        let controller = MockYouTubeWatchPlaybackController()
+        let service = YouTubePlayerService(
+            playbackController: controller,
+            qualityGuardTick: .milliseconds(5),
+            qualityGuardIntervals: ["hd1440": .milliseconds(12)]
+        )
+        service.youtubeClient = MockYouTubeClient()
+        service.play(video: MockYouTubeClient.makeVideo(videoId: "a"))
+        service.playback.update(playbackSample("a", progress: 42))
+        service.selectQuality("hd1440")
+        try await waitUntil { controller.loads.count >= 2 }
+        #expect(controller.loads.last?.resumeAt == 42)
+        #expect(service.options.preferredQuality == "hd1440")
+        service.stop()
+    }
+
     @Test("Storyboards are fetched once per video")
     func storyboardOncePerVideo() async {
         self.controller.storyboard = "https://i.ytimg.com/sb/a/$N.jpg?sqp=T|48#27#100#10#10#0#default#SIGH"

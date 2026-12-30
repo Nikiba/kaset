@@ -11,6 +11,11 @@ final class YouTubeHomeViewModel {
     }
 
     private(set) var loadingState: LoadingState = .idle
+    private(set) var chips: [YouTubeHomeChip] = []
+    private(set) var selectedChipTitle: String?
+    private(set) var chipVideos: [YouTubeVideo] = []
+    private(set) var chipNext: String?
+    private(set) var chipLoadingState: LoadingState = .idle
     private(set) var isLoadingTopicRails = false
     private(set) var lastDismissal: YouTubeFeedbackDismissal?
     private(set) var feedbackFailure: UUID?
@@ -21,6 +26,8 @@ final class YouTubeHomeViewModel {
     private var shelfVideoIDs: Set<String> = []
     private var seenTokens: Set<String> = []
     private var pendingChips: [YouTubeHomeChip] = []
+    private var chipCache: [String: (videos: [YouTubeVideo], next: String?)] = [:]
+    private var chipSeenTokens: Set<String> = []
     private var forceRefreshTopics = false
     private var dismissals: [YouTubeFeedbackDismissal] = []
     private var feedbackInFlight: Set<String> = []
@@ -29,6 +36,7 @@ final class YouTubeHomeViewModel {
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var pageTask: Task<Void, Never>?
     @ObservationIgnored private var railTask: Task<Void, Never>?
+    @ObservationIgnored private var chipTask: Task<Void, Never>?
     let client: any YouTubeClientProtocol
     private let refreshDelays: (first: Duration, retry: Duration)
 
@@ -68,10 +76,79 @@ final class YouTubeHomeViewModel {
     }
 
     func cancelLoad() {
-        [self.loadTask, self.pageTask, self.railTask].forEach { $0?.cancel() }
-        (self.loadTask, self.pageTask, self.railTask) = (nil, nil, nil)
+        [self.loadTask, self.pageTask, self.railTask, self.chipTask].forEach { $0?.cancel() }
+        (self.loadTask, self.pageTask, self.railTask, self.chipTask) = (nil, nil, nil, nil)
         (self.allSections, self.allVideos, self.pendingChips, self.next) = ([], [], [], nil)
         (self.isLoadingTopicRails, self.loadingState) = (false, .idle)
+        (self.chips, self.selectedChipTitle, self.chipVideos, self.chipNext) = ([], nil, [], nil)
+        (self.chipLoadingState, self.chipCache, self.chipSeenTokens) = (.idle, [:], [])
+    }
+
+    func selectChip(_ title: String?, forceRefresh: Bool = false) async {
+        guard forceRefresh || title != self.selectedChipTitle else { return }
+        self.chipTask?.cancel()
+        self.chipTask = nil
+        self.selectedChipTitle = title
+        self.chipSeenTokens = []
+        guard let title else {
+            self.chipVideos = []
+            self.chipNext = nil
+            self.chipLoadingState = .idle
+            return
+        }
+        if !forceRefresh, let cached = self.chipCache[title] {
+            self.chipVideos = cached.videos
+            self.chipNext = cached.next
+            self.chipLoadingState = .loaded
+            return
+        }
+        guard let chip = self.chips.first(where: { $0.title == title }) else {
+            self.chipVideos = []
+            self.chipNext = nil
+            self.chipLoadingState = .loaded
+            return
+        }
+        self.chipVideos = []
+        self.chipNext = nil
+        self.chipLoadingState = .loading
+        await self.own(\.chipTask) {
+            do {
+                let page = try await self.client.getHomeTopicFeed(continuation: chip.continuation, forceRefresh: forceRefresh)
+                guard !Task.isCancelled, self.selectedChipTitle == title else { return }
+                self.chipVideos = page.items
+                self.chipNext = page.next
+                self.chipSeenTokens = Set([page.next].compactMap(\.self))
+                self.chipCache[title] = (page.items, page.next)
+                self.chipLoadingState = .loaded
+            } catch {
+                guard !Task.isCancelled, self.selectedChipTitle == title else { return }
+                self.chipLoadingState = error is CancellationError ? .idle : .error(LoadingError(from: error))
+            }
+        }
+    }
+
+    func loadMoreChipVideos() async {
+        guard let title = self.selectedChipTitle, self.chipLoadingState == .loaded,
+              let token = self.chipNext, self.chipTask == nil else { return }
+        self.chipLoadingState = .loadingMore
+        await self.own(\.chipTask) {
+            do {
+                let page = try await self.client.getFeedContinuation(continuation: token)
+                guard !Task.isCancelled, self.selectedChipTitle == title else { return }
+                let known = Set(self.chipVideos.map(\.videoId))
+                self.chipVideos += page.items.filter { !known.contains($0.videoId) }
+                self.chipNext = page.next.flatMap { $0 != token && self.chipSeenTokens.insert($0).inserted ? $0 : nil }
+                self.chipCache[title] = (self.chipVideos, self.chipNext)
+                self.chipLoadingState = .loaded
+            } catch {
+                guard !Task.isCancelled, self.selectedChipTitle == title else { return }
+                self.chipNext = nil
+                self.chipLoadingState = .loaded
+                if !(error is CancellationError) {
+                    DiagnosticsLogger.api.error("Failed to load more YouTube category videos: \(error.localizedDescription)")
+                }
+            }
+        }
     }
 
     func loadMoreTopicRails() async {
@@ -182,6 +259,7 @@ final class YouTubeHomeViewModel {
         }
         guard !Task.isCancelled else { return }
         self.shelfVideoIDs = Set(bundle.shelves.flatMap { $0.videos.map(\.videoId) })
+        self.chips = bundle.chips
         self.allVideos = bundle.feed.items.filter { !self.shelfVideoIDs.contains($0.videoId) }
         self.next = bundle.feed.next
         self.seenTokens = Set([bundle.feed.next].compactMap(\.self))
