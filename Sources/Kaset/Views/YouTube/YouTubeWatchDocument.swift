@@ -18,19 +18,33 @@ struct YouTubeWatchDocument: Equatable {
     typealias Helpers = WebPlaybackDocumentGeneration
 
     static let host = "www.youtube.com"
+    static let embedOrigin = "https://example.com"
+    static let referrer = "https://example.com/"
 
     let token: UInt64
     let videoId: String
+    let useEmbed: Bool
     var stage = Stage.requested
     var pendingSeek: Double?
 
-    init(videoId: String, pendingSeek: Double?, token: UInt64 = .random(in: 1 ... (1 << 53) - 1)) {
+    init(videoId: String, pendingSeek: Double?, token: UInt64 = .random(in: 1 ... (1 << 53) - 1), useEmbed: Bool = true) {
         self.token = token
         self.videoId = videoId
+        self.useEmbed = useEmbed
         self.pendingSeek = pendingSeek
     }
 
     var url: URL? {
+        if self.useEmbed {
+            var components = URLComponents(string: "https://\(Self.host)/embed/\(self.videoId)")
+            components?.queryItems = [
+                URLQueryItem(name: "autoplay", value: "1"),
+                URLQueryItem(name: "vq", value: "hd720"),
+                URLQueryItem(name: "origin", value: Self.embedOrigin),
+                URLQueryItem(name: Helpers.urlQueryKey, value: String(self.token)),
+            ]
+            return components?.url
+        }
         var components = URLComponents(string: "https://\(Self.host)/watch")
         components?.queryItems = [
             URLQueryItem(name: "v", value: self.videoId),
@@ -38,6 +52,15 @@ struct YouTubeWatchDocument: Equatable {
         ]
         components?.fragment = "\(Helpers.urlQueryKey)=\(self.token)"
         return components?.url
+    }
+
+    var request: URLRequest? {
+        guard let url = self.url else { return nil }
+        var request = URLRequest(url: url)
+        if self.useEmbed {
+            request.setValue(Self.referrer, forHTTPHeaderField: "Referer")
+        }
+        return request
     }
 
     var isLoading: Bool {

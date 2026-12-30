@@ -354,16 +354,24 @@ extension DeferredRestorationHomePreloadTests {
         playerService.setAuthService(auth)
         playerService.webPlayer = singleton
         let webKitManager = WebKitManager.makeTestInstance()
+        var requests: [URL?] = []
+        singleton.loadRequest = { _, request in requests.append(request.url) }
         singleton.bind(player: playerService, webKitManager: webKitManager)
         let container = NSView()
         singleton.ensureInHierarchy(container: container)
+        #expect(singleton.webView == nil)
+
+        singleton.load(MusicWebLoad(videoId: "restored-video", startAt: 42, wantsPlayback: false))
         let guest = try #require(singleton.webView)
+        #expect(guest.superview === container)
         #expect(guest.configuration.websiteDataStore !== webKitManager.dataStore)
+        #expect(requests == [SingletonPlayerWebView.watchURL(videoId: "restored-video")])
 
         auth.completeLogin(sapisid: "mock-sapisid")
         playerService.session.reloadCurrentTrackForAuthDataStoreChange()
         let webView = try #require(singleton.webView)
 
+        #expect(webView !== guest)
         #expect(webView.superview === container)
         #expect(webView.configuration.websiteDataStore === webKitManager.dataStore)
         #expect(playerService.isPendingRestoredLoadDeferred)

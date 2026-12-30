@@ -48,6 +48,7 @@ final class WebKitManager: NSObject, WebKitManagerProtocol {
         dataStore.httpCookieStore.add(self)
         self.webExtensionController.delegate = self
         if isAppInstance {
+            Task { await dataStore.removeData(ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations], modifiedSince: .distantPast) }
             self.cookieJar.startRestore()
             Task { await self.loadExtensions() }
         }
@@ -119,10 +120,28 @@ final class WebKitManager: NSObject, WebKitManagerProtocol {
         return configuration
     }
 
+    static let serviceWorkerSuppressionScript = """
+    (function () {
+        "use strict";
+        try {
+            var container = window.navigator && window.navigator.serviceWorker;
+            if (!container || typeof container.register !== "function") { return; }
+            container.register = function () {
+                return Promise.reject(new DOMException("Service workers are not available in this window.", "NotAllowedError"));
+            };
+        } catch (error) {}
+    })();
+    """
+
     func createSessionSwitchWebViewConfiguration() -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = self.dataStore
         configuration.userContentController.addUserScript(LoginPasskeySuppression.makeUserScript())
+        configuration.userContentController.addUserScript(WKUserScript(
+            source: Self.serviceWorkerSuppressionScript,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        ))
         return configuration
     }
 

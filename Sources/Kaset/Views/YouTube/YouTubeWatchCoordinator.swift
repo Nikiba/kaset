@@ -8,6 +8,7 @@ final class YouTubeWatchCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     private(set) var document: YouTubeWatchDocument?
     private var navigation: WKNavigation?
     private weak var webKitManager: WebKitManager?
+    private var watchFallbackVideoIds: Set<String> = []
     private let logger = DiagnosticsLogger.player
 
     init(playerService: YouTubePlayerService, webKitManager: WebKitManager?) {
@@ -17,11 +18,15 @@ final class YouTubeWatchCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
 
     func load(videoId: String, resumeAt seconds: Double?, in webView: WKWebView) {
         self.logger.info("Loading YouTube video: \(videoId)")
-        let document = YouTubeWatchDocument(videoId: videoId, pendingSeek: seconds)
+        let document = YouTubeWatchDocument(
+            videoId: videoId,
+            pendingSeek: seconds,
+            useEmbed: !self.watchFallbackVideoIds.contains(videoId)
+        )
         self.document = document
         self.installScripts(on: webView)
         webView.evaluateJavaScript(Helpers.mediaSuppressionScript, completionHandler: nil)
-        guard let url = document.url, let navigation = webView.load(URLRequest(url: url)) else {
+        guard let request = document.request, let navigation = webView.load(request) else {
             self.fail(webView)
             return
         }
@@ -87,7 +92,11 @@ final class YouTubeWatchCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         let playback = self.playerService.playback
         switch body["type"].string {
         case "STATE_UPDATE":
-            playback.update(YouTubePlaybackUpdate(json: body))
+            let update = YouTubePlaybackUpdate(json: body)
+            if update.hasMediaError, self.document?.useEmbed == true, let videoId = self.document?.videoId {
+                self.watchFallbackVideoIds.insert(videoId)
+            }
+            playback.update(update)
         case "VIDEO_ENDED" where body["isAd"].bool != true:
             let videoId = body["videoId"].string.flatMap { $0.isEmpty ? nil : $0 }
             playback.end(videoId: videoId, eventIssuedAt: body["eventIssuedAtMilliseconds"].double)
@@ -133,7 +142,9 @@ final class YouTubeWatchCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
             let token = self.document?.token
             Task { @MainActor in
                 guard self.document?.token == token, self.document?.isLoading == true else { return }
-                self.navigation = webView.load(request)
+                var rebound = request
+                rebound.setValue(YouTubeWatchDocument.referrer, forHTTPHeaderField: "Referer")
+                self.navigation = webView.load(rebound)
             }
         }
     }

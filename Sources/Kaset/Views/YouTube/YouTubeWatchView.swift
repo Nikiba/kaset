@@ -169,7 +169,7 @@ struct YouTubeWatchView: View {
     @ViewBuilder
     private var videoSurface: some View {
         if self.presentsLiveSurface {
-            YouTubeWatchSurfaceView()
+            YouTubeWatchSurfaceView(requiredLocation: .inline)
                 .accessibilityIdentifier(AccessibilityID.YouTubeContent.watchSurface)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .youtubeInlineVideoControls(isEnabled: self.showsControlsOnVideo)

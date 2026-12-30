@@ -64,19 +64,19 @@ final class SingletonPlayerWebView: NSObject, MusicWebPlaying {
         #endif
         self.webView = webView
         if let previousContainer {
-            self.ensureInHierarchy(container: previousContainer)
+            self.container = previousContainer
+            self.attach(webView, to: previousContainer)
+            self.webKitManager?.extensionHostWebViewDidBecomeActive(webView)
             self.updateDisplayMode(previousMode)
-        }
-        if player.binding == .idle, !UITestConfig.isRunningUnitTests {
-            self.navigate(webView, to: nil)
         }
         return webView
     }
 
-    func ensureInHierarchy(container: NSView) {
-        guard let webView = self.getWebView() else { return }
-        self.container = container
-        self.webKitManager?.extensionHostWebViewDidBecomeActive(webView)
+    private var wantsWebView: Bool {
+        self.webView != nil || self.displayMode != .hidden
+    }
+
+    private func attach(_ webView: WKWebView, to container: NSView) {
         if webView.superview !== container {
             webView.removeFromSuperview()
             container.addSubview(webView)
@@ -84,6 +84,13 @@ final class SingletonPlayerWebView: NSObject, MusicWebPlaying {
         webView.translatesAutoresizingMaskIntoConstraints = true
         webView.frame = container.bounds
         webView.autoresizingMask = [.width, .height]
+    }
+
+    func ensureInHierarchy(container: NSView) {
+        self.container = container
+        guard self.wantsWebView, let webView = self.getWebView() else { return }
+        self.attach(webView, to: container)
+        self.webKitManager?.extensionHostWebViewDidBecomeActive(webView)
     }
 
     func tearDown() {
@@ -94,6 +101,7 @@ final class SingletonPlayerWebView: NSObject, MusicWebPlaying {
         self.isDocumentLive = false
         self.isNavigating = false
         self.displayMode = .hidden
+        self.container = nil
         guard let webView else { return }
         webView.evaluateJavaScript(MusicPageScript.tearDown, completionHandler: nil)
         webView.pauseAllMediaPlayback(completionHandler: nil)
@@ -244,15 +252,15 @@ extension SingletonPlayerWebView {
     }
 
     func updateDisplayMode(_ mode: DisplayMode) {
-        guard let webView, self.displayMode != mode else { return }
+        guard self.displayMode != mode else { return }
         self.displayMode = mode
         self.displayTask?.cancel()
         switch mode {
         case .hidden:
-            webView.frame = CGRect(x: 0, y: 0, width: 1, height: 1)
+            self.webView?.frame = CGRect(x: 0, y: 0, width: 1, height: 1)
             self.evaluate(MusicVideoModeScript.disable)
         case .miniPlayer:
-            webView.frame = CGRect(x: 0, y: 0, width: 160, height: 90)
+            self.webView?.frame = CGRect(x: 0, y: 0, width: 160, height: 90)
             self.evaluate(MusicVideoModeScript.disable)
         case .video:
             self.displayTask = Task { [weak self] in

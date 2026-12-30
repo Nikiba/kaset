@@ -6,22 +6,42 @@ import Testing
 struct YouTubeWatchDocumentTests {
     private let document = YouTubeWatchDocument(videoId: "abc", pendingSeek: nil, token: 7)
 
-    @Test("The watch URL carries the token in its query and fragment")
+    @Test("The embed URL carries autoplay, origin and token")
     func urlCarriesToken() throws {
         let url = try #require(self.document.url)
         let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
         #expect(components.host == "www.youtube.com")
+        #expect(components.path == "/embed/abc")
+        #expect(components.queryItems?.contains(URLQueryItem(name: "autoplay", value: "1")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "vq", value: "hd720")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "origin", value: "https://example.com")) == true)
+        #expect(WebPlaybackDocumentGeneration.generation(from: url) == 7)
+        #expect(components.fragment == nil)
+        let request = try #require(self.document.request)
+        #expect(request.value(forHTTPHeaderField: "Referer") == "https://example.com/")
+    }
+
+    @Test("The watch fallback document keeps the token and carries no embed referer")
+    func watchFallbackDocument() throws {
+        var fallback = YouTubeWatchDocument(videoId: "abc", pendingSeek: 12, token: 7, useEmbed: false)
+        let url = try #require(fallback.url)
+        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        #expect(components.path == "/watch")
         #expect(components.queryItems?.contains(URLQueryItem(name: "v", value: "abc")) == true)
         #expect(WebPlaybackDocumentGeneration.generation(from: url) == 7)
         #expect(components.fragment == "\(WebPlaybackDocumentGeneration.urlQueryKey)=7")
+        let request = try #require(fallback.request)
+        #expect(request.value(forHTTPHeaderField: "Referer") == nil)
+        let validates = fallback.validate(Self.response(url, status: 200))
+        #expect(validates)
     }
 
     @Test("Navigation policy allows its own document and cancels foreign, stale, or finished navigations")
     func navigationPolicy() throws {
         let own = try #require(self.document.url)
-        let unbound = try #require(URL(string: "https://www.youtube.com/watch?v=abc"))
-        let foreign = try #require(URL(string: "https://example.com/watch?v=abc"))
-        let stale = try #require(URL(string: "https://www.youtube.com/watch?v=abc&\(WebPlaybackDocumentGeneration.urlQueryKey)=8"))
+        let unbound = try #require(URL(string: "https://www.youtube.com/embed/abc"))
+        let foreign = try #require(URL(string: "https://example.com/embed/abc"))
+        let stale = try #require(URL(string: "https://www.youtube.com/embed/abc?\(WebPlaybackDocumentGeneration.urlQueryKey)=8"))
 
         #expect(self.document.policy(for: URLRequest(url: own), currentURL: nil) == .allow)
         #expect(self.document.policy(for: URLRequest(url: foreign), currentURL: nil) == .cancel)
@@ -33,11 +53,11 @@ struct YouTubeWatchDocumentTests {
         #expect(finished.policy(for: URLRequest(url: own), currentURL: nil) == .cancel)
     }
 
-    @Test("Only a validated, committed watch response accepts bridge messages for its token")
+    @Test("Only a validated, committed embed response accepts bridge messages for its token")
     func validationAndCommit() throws {
         var document = self.document
         let own = try #require(document.url)
-        let otherVideo = try #require(URL(string: "https://www.youtube.com/watch?v=xyz&\(WebPlaybackDocumentGeneration.urlQueryKey)=7"))
+        let otherVideo = try #require(URL(string: "https://www.youtube.com/embed/xyz?\(WebPlaybackDocumentGeneration.urlQueryKey)=7"))
 
         let rejectsError = document.validate(Self.response(own, status: 404))
         let rejectsOtherVideo = document.validate(Self.response(otherVideo, status: 200))
@@ -58,16 +78,16 @@ struct YouTubeWatchDocumentTests {
     func intermediaryCommit() throws {
         var document = self.document
         let consent = try #require(URL(string: "https://consent.youtube.com/m?continue=watch"))
-        let watch = try #require(URL(string: "https://www.youtube.com/watch?v=abc"))
+        let embed = try #require(URL(string: "https://www.youtube.com/embed/abc"))
 
         document.commit(url: consent)
 
         #expect(document.stage == .intermediary)
         #expect(!document.isCommitted)
-        #expect(document.adopts(url: watch))
-        #expect(!self.document.adopts(url: watch))
-        guard case let .rebind(request) = document.policy(for: URLRequest(url: watch), currentURL: consent) else {
-            Issue.record("The follow-up watch request was not rebound to the document token")
+        #expect(document.adopts(url: embed))
+        #expect(!self.document.adopts(url: embed))
+        guard case let .rebind(request) = document.policy(for: URLRequest(url: embed), currentURL: consent) else {
+            Issue.record("The follow-up embed request was not rebound to the document token")
             return
         }
         #expect(WebPlaybackDocumentGeneration.generation(from: request.url) == 7)

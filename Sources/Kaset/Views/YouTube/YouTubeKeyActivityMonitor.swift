@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct YouTubeKeyActivityMonitor: NSViewRepresentable {
-    let onKeyDown: @MainActor (NSEvent) -> Void
+    let onKeyDown: @MainActor (NSEvent) -> Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onKeyDown: self.onKeyDown)
@@ -32,11 +32,11 @@ struct YouTubeKeyActivityMonitor: NSViewRepresentable {
 
     @MainActor
     final class Coordinator {
-        var onKeyDown: @MainActor (NSEvent) -> Void
+        var onKeyDown: @MainActor (NSEvent) -> Bool
         weak var window: NSWindow?
         private var monitor: Any?
 
-        init(onKeyDown: @escaping @MainActor (NSEvent) -> Void) {
+        init(onKeyDown: @escaping @MainActor (NSEvent) -> Bool) {
             self.onKeyDown = onKeyDown
         }
 
@@ -50,8 +50,8 @@ struct YouTubeKeyActivityMonitor: NSViewRepresentable {
                 else {
                     return event
                 }
-                self.onKeyDown(event)
-                return event
+                let handled = MainActor.assumeIsolated { self.onKeyDown(event) }
+                return handled ? nil : event
             }
         }
 

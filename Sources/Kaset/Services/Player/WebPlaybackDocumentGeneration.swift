@@ -72,10 +72,13 @@ enum WebPlaybackDocumentGeneration {
         guard self.isExpectedPlaybackURL(url, host: expectedHost),
               let components = url.flatMap({
                   URLComponents(url: $0, resolvingAgainstBaseURL: false)
-              }),
-              components.path == "/watch"
+              })
         else { return false }
-        return components.queryItems?.first { $0.name == "v" }?.value == videoID
+        if components.path == "/embed/\(videoID)" {
+            return true
+        }
+        return components.path == "/watch"
+            && components.queryItems?.first { $0.name == "v" }?.value == videoID
     }
 
     static func isAllowedPlaybackNavigationURL(_ url: URL?, playbackHost: String) -> Bool {

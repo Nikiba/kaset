@@ -184,12 +184,15 @@ final class YouTubeVideoWindowController {
 
     func toggleFullscreen(returnInlineOnExit: Bool = false) {
         guard let window = self.window else { return }
+        if returnInlineOnExit {
+            self.fullscreenIntent.requestReturnInlineOnExit()
+        }
         if window.styleMask.contains(.fullScreen) {
             self.youtubePlayerService?.windowFullscreenPhase = .exiting
         } else {
             self.youtubePlayerService?.windowFullscreenPhase = .entering
-            if returnInlineOnExit {
-                self.fullscreenIntent.requestReturnInlineOnExit()
+            if !returnInlineOnExit {
+                self.fullscreenIntent.cancelReturnInlineOnExit()
             }
         }
         window.toggleFullScreen(nil)
@@ -209,7 +212,7 @@ final class YouTubeVideoWindowController {
                 self.toggleFullscreen(returnInlineOnExit: true)
             }
         } else {
-            self.toggleFullscreen()
+            self.toggleFullscreen(returnInlineOnExit: true)
         }
     }
 

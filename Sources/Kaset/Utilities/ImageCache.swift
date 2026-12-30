@@ -16,8 +16,8 @@ actor ImageCache {
 
     init(directory: URL, maxDiskSize: Int64 = 200 * 1024 * 1024, session: URLSession = .shared) {
         let memory = NSCache<NSString, NSImage>()
-        memory.countLimit = 200
-        memory.totalCostLimit = 50 * 1024 * 1024
+        memory.countLimit = 120
+        memory.totalCostLimit = 24 * 1024 * 1024
         self.memory = Mutex(memory)
         self.directory = directory
         self.maxDiskSize = maxDiskSize

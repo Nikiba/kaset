@@ -68,6 +68,8 @@ final class YouTubeWatchWebView {
         webView.translatesAutoresizingMaskIntoConstraints = true
         webView.frame = container.bounds
         webView.autoresizingMask = [.width, .height]
+        webView.needsLayout = true
+        webView.needsDisplay = true
     }
 
     private func evaluate(_ script: String) {

@@ -5,6 +5,14 @@ struct YouTubeWatchSurfaceView: NSViewRepresentable {
     @Environment(YouTubePlayerService.self) private var youtubePlayer
 
     var expectedVideoId: String?
+    var requiredLocation: YouTubePlayerService.SurfaceLocation?
+
+    static func allowsAttachment(
+        requiredLocation: YouTubePlayerService.SurfaceLocation?,
+        currentLocation: YouTubePlayerService.SurfaceLocation
+    ) -> Bool {
+        requiredLocation == nil || requiredLocation == currentLocation
+    }
 
     func makeNSView(context _: Context) -> YouTubeWatchContainerView {
         let container = YouTubeWatchContainerView()
@@ -13,6 +21,10 @@ struct YouTubeWatchSurfaceView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: YouTubeWatchContainerView, context _: Context) {
+        guard Self.allowsAttachment(
+            requiredLocation: self.requiredLocation,
+            currentLocation: self.youtubePlayer.surfaceLocation
+        ) else { return }
         YouTubeWatchWebView.shared.ensureInHierarchy(
             container: nsView,
             expectedVideoId: self.expectedVideoId,

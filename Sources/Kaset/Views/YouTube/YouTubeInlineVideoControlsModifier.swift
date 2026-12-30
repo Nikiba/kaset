@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import WebKit
 
 struct YouTubeInlineVideoControlsModifier: ViewModifier {
     @MainActor
@@ -26,10 +27,8 @@ struct YouTubeInlineVideoControlsModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background {
-                if self.isEnabled {
-                    YouTubeKeyActivityMonitor { event in
-                        self.handleKeyDown(event)
-                    }
+                YouTubeKeyActivityMonitor { event in
+                    self.handleKeyDown(event)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -111,11 +110,33 @@ struct YouTubeInlineVideoControlsModifier: ViewModifier {
         }
     }
 
-    private func handleKeyDown(_ event: NSEvent) {
+    private func handleKeyDown(_ event: NSEvent) -> Bool {
         if event.keyCode == Self.tabKeyCode, NSApp.isFullKeyboardAccessEnabled {
             self.isKeyboardNavigating = true
         }
         self.registerActivity()
+        guard let command = YouTubePlaybackKeyCommands.command(
+            keyCode: event.keyCode,
+            modifiers: event.modifierFlags,
+            isRepeat: event.isARepeat
+        ) else { return false }
+        switch command {
+        case .togglePlayPause:
+            guard self.youtubePlayer.currentVideo != nil, Self.isWatchWebViewFocused(event.window) else { return false }
+            self.youtubePlayer.playPause()
+            return true
+        case .toggleFullView:
+            guard self.youtubePlayer.currentVideo != nil, self.youtubePlayer.surfaceLocation == .inline else { return false }
+            YouTubeVideoWindowController.shared.toggleFullView(for: self.youtubePlayer)
+            return true
+        }
+    }
+
+    private static func isWatchWebViewFocused(_ window: NSWindow?) -> Bool {
+        guard let webView = YouTubeWatchWebView.shared.webView,
+              let responder = window?.firstResponder as? NSView
+        else { return false }
+        return responder === webView || responder.isDescendant(of: webView)
     }
 
     private func registerActivityAfterPopupCloses(_ isOpen: Bool) {
