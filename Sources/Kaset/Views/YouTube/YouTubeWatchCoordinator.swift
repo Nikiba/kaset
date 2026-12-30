@@ -21,7 +21,8 @@ final class YouTubeWatchCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         let document = YouTubeWatchDocument(
             videoId: videoId,
             pendingSeek: seconds,
-            useEmbed: !self.watchFallbackVideoIds.contains(videoId)
+            useEmbed: !self.watchFallbackVideoIds.contains(videoId),
+            quality: self.playerService.options.preferredQuality
         )
         self.document = document
         self.installScripts(on: webView)

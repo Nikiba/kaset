@@ -46,7 +46,8 @@ struct YouTubeKeyActivityMonitor: NSViewRepresentable {
                 guard let self,
                       let window = self.window,
                       event.window === window,
-                      !(window.firstResponder is NSText)
+                      !(window.firstResponder is NSText),
+                      !(window.firstResponder is NSButton)
                 else {
                     return event
                 }

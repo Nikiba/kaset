@@ -1,6 +1,5 @@
 import AppKit
 import SwiftUI
-import WebKit
 
 struct YouTubeInlineVideoControlsModifier: ViewModifier {
     @MainActor
@@ -122,7 +121,7 @@ struct YouTubeInlineVideoControlsModifier: ViewModifier {
         ) else { return false }
         switch command {
         case .togglePlayPause:
-            guard self.youtubePlayer.currentVideo != nil, Self.isWatchWebViewFocused(event.window) else { return false }
+            guard self.youtubePlayer.currentVideo != nil else { return false }
             self.youtubePlayer.playPause()
             return true
         case .toggleFullView:
@@ -130,13 +129,6 @@ struct YouTubeInlineVideoControlsModifier: ViewModifier {
             YouTubeVideoWindowController.shared.toggleFullView(for: self.youtubePlayer)
             return true
         }
-    }
-
-    private static func isWatchWebViewFocused(_ window: NSWindow?) -> Bool {
-        guard let webView = YouTubeWatchWebView.shared.webView,
-              let responder = window?.firstResponder as? NSView
-        else { return false }
-        return responder === webView || responder.isDescendant(of: webView)
     }
 
     private func registerActivityAfterPopupCloses(_ isOpen: Bool) {

@@ -21,6 +21,19 @@ struct YouTubeWatchDocumentTests {
         #expect(request.value(forHTTPHeaderField: "Referer") == "https://example.com/")
     }
 
+    @Test("An explicit quality is kept in the embed URL and auto omits vq")
+    func explicitQuality() throws {
+        let pinned = YouTubeWatchDocument(videoId: "abc", pendingSeek: nil, token: 7, quality: "hd1080")
+        let pinnedURL = try #require(pinned.url)
+        let pinnedComponents = try #require(URLComponents(url: pinnedURL, resolvingAgainstBaseURL: false))
+        #expect(pinnedComponents.queryItems?.contains(URLQueryItem(name: "vq", value: "hd1080")) == true)
+
+        let auto = YouTubeWatchDocument(videoId: "abc", pendingSeek: nil, token: 7, quality: "auto")
+        let autoURL = try #require(auto.url)
+        let autoComponents = try #require(URLComponents(url: autoURL, resolvingAgainstBaseURL: false))
+        #expect(autoComponents.queryItems?.contains { $0.name == "vq" } == false)
+    }
+
     @Test("The watch fallback document keeps the token and carries no embed referer")
     func watchFallbackDocument() throws {
         var fallback = YouTubeWatchDocument(videoId: "abc", pendingSeek: 12, token: 7, useEmbed: false)

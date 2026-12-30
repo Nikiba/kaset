@@ -139,8 +139,10 @@ struct SessionLifecycle: ViewModifier {
             APICache.shared.invalidateAll()
             URLCache.shared.removeAllCachedResponses()
             guard hasAccount else { return }
+            let activeVideo = self.services.youtubePlayer.currentVideo
+                ?? self.services.youtubePlayer.watchRequest?.video
             self.model.pages.history.reset()
-            self.model.youtube.resetForAccountChange()
+            self.model.youtube.resetForAccountChange(preservingVideo: activeVideo)
             DiagnosticsLogger.auth.info("Account switched, refreshing content and current track metadata...")
             guard self.settings.appExperience.includesMusic else { return }
             let videoId = self.player.currentTrack?.videoId

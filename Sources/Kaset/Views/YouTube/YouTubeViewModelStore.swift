@@ -46,14 +46,18 @@ final class YouTubeViewModelStore {
         }, merge: { ($0.channels, YouTubeFeedParser.unique($0.videos + $1.videos)) })
     }
 
-    func resetForAccountChange() {
+    func resetForAccountChange(preservingVideo: YouTubeVideo? = nil) {
         self.home.cancelLoad()
         self.search.cancelSearch()
         [self.explore, self.shorts, self.history].forEach { $0.reset() }
         self.subscriptions.reset()
         self.playlists.reset()
         let fresh = YouTubeViewModelStore(client: self.client)
-        self.navigationPath = NavigationPath()
+        if let preservingVideo {
+            self.navigationPath = NavigationPath([YouTubeRoute.watch(preservingVideo)])
+        } else {
+            self.navigationPath = NavigationPath()
+        }
         (self.home, self.search, self.explore, self.shorts) = (fresh.home, fresh.search, Self.explore(self.client, self.exploreDestination), fresh.shorts)
         (self.subscriptions, self.history, self.playlists) = (fresh.subscriptions, fresh.history, fresh.playlists)
     }

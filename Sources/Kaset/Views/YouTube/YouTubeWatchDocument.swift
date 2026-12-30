@@ -24,14 +24,27 @@ struct YouTubeWatchDocument: Equatable {
     let token: UInt64
     let videoId: String
     let useEmbed: Bool
+    let quality: String?
     var stage = Stage.requested
     var pendingSeek: Double?
 
-    init(videoId: String, pendingSeek: Double?, token: UInt64 = .random(in: 1 ... (1 << 53) - 1), useEmbed: Bool = true) {
+    init(
+        videoId: String,
+        pendingSeek: Double?,
+        token: UInt64 = .random(in: 1 ... (1 << 53) - 1),
+        useEmbed: Bool = true,
+        quality: String? = nil
+    ) {
         self.token = token
         self.videoId = videoId
         self.useEmbed = useEmbed
+        self.quality = quality
         self.pendingSeek = pendingSeek
+    }
+
+    static func embedQuality(_ requested: String?) -> String? {
+        guard let requested else { return "hd720" }
+        return requested == "auto" ? nil : requested
     }
 
     var url: URL? {
@@ -39,10 +52,12 @@ struct YouTubeWatchDocument: Equatable {
             var components = URLComponents(string: "https://\(Self.host)/embed/\(self.videoId)")
             components?.queryItems = [
                 URLQueryItem(name: "autoplay", value: "1"),
-                URLQueryItem(name: "vq", value: "hd720"),
                 URLQueryItem(name: "origin", value: Self.embedOrigin),
                 URLQueryItem(name: Helpers.urlQueryKey, value: String(self.token)),
             ]
+            if let quality = Self.embedQuality(self.quality) {
+                components?.queryItems?.insert(URLQueryItem(name: "vq", value: quality), at: 1)
+            }
             return components?.url
         }
         var components = URLComponents(string: "https://\(Self.host)/watch")

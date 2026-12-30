@@ -19,6 +19,7 @@ final class YouTubeVideoWindowController {
     private weak var youtubePlayerService: YouTubePlayerService?
     private var isClosing = false
     private var isPoppingOutToFullView = false
+    private var pendingFullscreenOnShow = false
     private var resizeGuard: YouTubeVideoWindowResizeGuard?
     private var fullscreenIntent = YouTubeVideoWindowFullscreenIntentState()
     private var fullViewSourceFrame: NSRect?
@@ -34,6 +35,7 @@ final class YouTubeVideoWindowController {
             existingWindow.title = title
             self.syncWindowState()
             existingWindow.orderFront(nil)
+            self.startPendingFullscreenIfNeeded()
             return
         }
 
@@ -57,6 +59,7 @@ final class YouTubeVideoWindowController {
         for (name, selector) in Self.observedNotifications {
             NotificationCenter.default.addObserver(self, selector: selector, name: name, object: window)
         }
+        self.startPendingFullscreenIfNeeded()
     }
 
     private func makeWindow(contentView: NSView, title: String) -> NSWindow {
@@ -134,6 +137,8 @@ final class YouTubeVideoWindowController {
     }
 
     private func handleFailedFullscreenEntry(_ window: NSWindow) {
+        self.pendingFullscreenOnShow = false
+        self.isPoppingOutToFullView = false
         self.leaveTransientFullViewFrame(window)
         self.applyFrameAutosaveTransition(.didFailToEnterFullScreen, to: window)
         self.fullscreenIntent.cancelReturnInlineOnExit()
@@ -204,15 +209,23 @@ final class YouTubeVideoWindowController {
         else { return }
         if player.surfaceLocation == .inline {
             self.fullViewSourceFrame = Self.inlineVideoScreenFrame()
-            player.popOutToWindow()
+            self.pendingFullscreenOnShow = true
             self.isPoppingOutToFullView = true
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(250))
-                self.isPoppingOutToFullView = false
-                self.toggleFullscreen(returnInlineOnExit: true)
-            }
+            player.popOutToWindow()
+            self.startPendingFullscreenIfNeeded()
         } else {
             self.toggleFullscreen(returnInlineOnExit: true)
+        }
+    }
+
+    private func startPendingFullscreenIfNeeded() {
+        guard self.pendingFullscreenOnShow, let window = self.window else { return }
+        self.pendingFullscreenOnShow = false
+        Task { @MainActor [weak self, weak window] in
+            await Task.yield()
+            window?.contentView?.layoutSubtreeIfNeeded()
+            self?.isPoppingOutToFullView = false
+            self?.toggleFullscreen(returnInlineOnExit: true)
         }
     }
 
@@ -257,6 +270,8 @@ final class YouTubeVideoWindowController {
         self.fullscreenIntent.cancelReturnInlineOnExit()
         self.fullViewSourceFrame = nil
         self.usesTransientFullViewFrame = false
+        self.pendingFullscreenOnShow = false
+        self.isPoppingOutToFullView = false
         if let window = self.window {
             NotificationCenter.default.removeObserver(self, name: nil, object: window)
         }

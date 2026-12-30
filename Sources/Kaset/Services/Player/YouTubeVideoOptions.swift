@@ -8,6 +8,7 @@ final class YouTubeVideoOptions {
 
     private(set) var media = YouTubeMediaOptions()
     private(set) var userPinnedQuality: String?
+    private(set) var preferredQuality: String?
     private(set) var rating = YouTubeRating.none
     private(set) var isInWatchLater = false
     private(set) var chapters: [YouTubeChapter] = []
@@ -34,6 +35,7 @@ final class YouTubeVideoOptions {
         self.videoId = videoId
         self.media = YouTubeMediaOptions()
         self.userPinnedQuality = nil
+        self.preferredQuality = nil
         self.storyboardTask = nil
         self.rating = .none
         self.isInWatchLater = false
@@ -103,6 +105,7 @@ final class YouTubeVideoOptions {
     func selectQuality(_ level: String) {
         self.media.currentQuality = level
         self.userPinnedQuality = level == "auto" ? nil : level
+        self.preferredQuality = level
         self.controller.setQualityLevel(level)
         HapticService.toggle()
     }

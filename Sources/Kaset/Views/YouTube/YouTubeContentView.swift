@@ -40,7 +40,7 @@ struct YouTubeContentView: View {
             self.handleSkipNavigationRequest(request)
         }
         .onChange(of: self.youtubePlayer.watchRequest) { _, request in
-            self.handleWatchRequest(request, replacingPath: false)
+            self.handleWatchRequest(request, replacingPath: true)
         }
         .onChange(of: self.selection) { _, newSelection in
             self.store.navigationPath = NavigationPath()
